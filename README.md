@@ -22,7 +22,7 @@ A flexible, immediate-mode UI layout library for Rust, inspired by [Clay](https:
 
 ```toml
 [dependencies]
-kaolin = { version = "0.1", features = ["embedded"] }
+kaolin = { version = "0.2", features = ["embedded"] }
 ```
 
 | Feature | What it does |
