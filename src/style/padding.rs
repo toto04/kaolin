@@ -6,7 +6,7 @@ use crate::utils::floats::Float;
 ///
 /// This struct implements different constructors for ease of use.
 ///
-/// For more info on Styling, see [`kaolin::style`]
+/// For more info on Styling, see [`crate::style`]
 #[derive(Default, Clone, Copy)]
 pub struct Padding {
     pub left: Float,

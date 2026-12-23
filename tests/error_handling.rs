@@ -49,12 +49,13 @@ fn negative_growth_factor() {
 #[test]
 fn very_large_fixed_sizes() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(1_000_000.0), fixed!(1_000_000.0))),
             |k| k,
         )
     });
+    let mut commands = commands.iter();
 
     // Should not panic, but create a very large container
     assert_size!(commands.next(), (1_000_000.0, 1_000_000.0));
@@ -65,12 +66,13 @@ fn very_large_fixed_sizes() {
 #[test]
 fn very_small_positive_sizes() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(0.001), fixed!(0.001))),
             |k| k,
         )
     });
+    let mut commands = commands.iter();
 
     // Should not panic and should respect the tiny size
     assert_size!(commands.next(), (0.001, 0.001));
@@ -95,10 +97,11 @@ fn invalid_fit_constraints() {
 #[test]
 fn conflicting_sizing_requirements() {
     let kaolin = Kaolin::new((100, 100), measure_text); // Small viewport
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing!(fixed!(200.0))), |k| k) // Larger than viewport
             .styled(FlexStyle::new().sizing(sizing!(fixed!(200.0))), |k| k) // Another large element
     });
+    let mut commands = commands.iter();
 
     // Should not panic but may produce overlapping or constrained elements
     // The exact behavior depends on the shrinking implementation
@@ -126,7 +129,7 @@ fn malformed_text_input() {
     });
 
     // Should handle all text inputs gracefully without panicking
-    let mut commands = commands.skip(1);
+    let mut commands = commands.iter().skip(1);
     assert_text_content!(commands.next(), "Normal text");
     assert_text_content!(commands.next(), "Text");
     assert_text_content!(commands.next(), "with");
@@ -143,7 +146,7 @@ fn malformed_text_input() {
 #[test]
 fn layout_calculation_edge_cases() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -154,6 +157,7 @@ fn layout_calculation_edge_cases() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     // Should not panic even with extreme gap values
     // Behavior may clamp or handle the large gap gracefully

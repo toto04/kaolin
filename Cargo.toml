@@ -12,7 +12,6 @@ categories = ["gui", "no-std"]
 [dependencies]
 derive_setters = "0.1.8"
 embedded-graphics = { version = "0.8.1", optional = true }
-ouroboros = { version = "0.18.5", default-features = false }
 raylib = { version = "5.5.1", optional = true }
 typed_floats = { version = "1.0.6", default-features = false, features = [
   "compiler_hints",
@@ -32,6 +31,13 @@ embedded-graphics-simulator = "0.7.0"
 
 [profile.bench]
 debug = "none"
+
+[lib]
+bench = false # there's nothing to run, and it doesn't understand the arguments of ours
+
+[[bench]]
+name = "clay_comparison"
+harness = false
 
 [[example]]
 name = "embedded"

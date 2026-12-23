@@ -15,7 +15,7 @@ use common::*;
 #[test]
 fn horizontal_center_alignment_space_between() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -30,6 +30,7 @@ fn horizontal_center_alignment_space_between() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     assert_position!(commands.next(), (0.0, 290.0)); // Left text, vertically centered
@@ -41,7 +42,7 @@ fn horizontal_center_alignment_space_between() {
 #[test]
 fn vertical_start_alignment_start_justification() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -57,6 +58,7 @@ fn vertical_start_alignment_start_justification() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     assert_position!(commands.next(), (0.0, 0.0));
@@ -68,7 +70,7 @@ fn vertical_start_alignment_start_justification() {
 #[test]
 fn vertical_end_alignment_end_justification() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -84,6 +86,7 @@ fn vertical_end_alignment_end_justification() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     assert_position!(commands.next(), (750.0, 560.0)); // "Above" text, right-aligned
@@ -95,7 +98,7 @@ fn vertical_end_alignment_end_justification() {
 #[test]
 fn horizontal_center_alignment_center_justification() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -110,6 +113,7 @@ fn horizontal_center_alignment_center_justification() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     // Total width of texts = 120px, centered in 800px = (800-120)/2 = 340px start
@@ -122,7 +126,7 @@ fn horizontal_center_alignment_center_justification() {
 #[test]
 fn horizontal_space_around_justification() {
     let kaolin = Kaolin::new((900, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(900.0), fixed!(600.0)))
@@ -138,6 +142,7 @@ fn horizontal_space_around_justification() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (900.0, 600.0));
     // Total text width = 30px, available space = 870px
@@ -153,7 +158,7 @@ fn horizontal_space_around_justification() {
 #[ignore = "reason: implement RightToLeft!"]
 fn different_directions_complex_alignment() {
     let kaolin = Kaolin::new((400, 300), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(400.0), fixed!(300.0)))
@@ -169,6 +174,7 @@ fn different_directions_complex_alignment() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (400.0, 300.0));
     // RightToLeft starts from the right, End alignment = bottom
@@ -182,7 +188,7 @@ fn different_directions_complex_alignment() {
 #[ignore = "reason: implement stretch?"]
 fn vertical_stretch_alignment() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -194,6 +200,7 @@ fn vertical_stretch_alignment() {
             |k| k.styled(FlexStyle::new(), |k| k.text("Stretched", TextStyle::new())),
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Container
     assert_size!(commands.next(), (800.0, 20.0)); // Child stretched to full width
@@ -205,7 +212,7 @@ fn vertical_stretch_alignment() {
 #[test]
 fn alignment_with_padding() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -220,6 +227,7 @@ fn alignment_with_padding() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     // Available space after padding = 700x500, text centered = (700-60)/2 + 50 = 370

@@ -2,16 +2,20 @@
 //! Definitions of the rendering commands that will be used to draw the UI elements.
 //! Those should be used as a reference for implementing custom renderers.
 
-use alloc::{boxed::Box, string::String};
-use ouroboros::self_referencing;
+use core::convert::Infallible;
 
-use crate::{elements::flexbox::FlexBox, style::border, utils::floats::Float};
+use crate::{
+    elements::NodeKind,
+    kaolin::frame::Frame,
+    style::{KaolinColor, border::Border},
+    utils::floats::Float,
+};
 
 /// A single rendering command.
-#[derive(Debug, Clone)]
-pub enum RenderCommand<Color, CustomData = !>
+#[derive(Debug, Clone, Copy)]
+pub enum RenderCommand<'a, Color, CustomData = Infallible>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
+    Color: KaolinColor,
 {
     /// Draws a rectangle on the screen.
     DrawRectangle {
@@ -28,19 +32,19 @@ where
         /// The corner radius of the rectangle.
         corner_radius: Float,
         /// The border settings of the rectangle (width, color).
-        border: border::Border<Color>,
+        border: Border<Color>,
     },
     /// Draws text on the screen.
     ///
     /// Multiple DrawText commands can be issued to draw a single text element
     /// on different lines.
     DrawText {
-        /// The text to be drawn, in a single line. This is only converted to a
-        /// String when generating the specific command to allow for safe deallocation
-        /// of the input string within the [`KaolinScope::text`] call. Internally,
-        /// calculations are performed with `&str` slices.
-        text: String,
-        /// The absolute x position of the text.  
+        /// The text to be drawn, in a single line.
+        ///
+        /// This is a slice of the same string that was passed to
+        /// [`KaolinScope::text`](crate::kaolin::scope::KaolinScope::text), nothing is copied.
+        text: &'a str,
+        /// The absolute x position of the text.
         x: Float,
         /// The absolute y position of the text.
         y: Float,
@@ -68,9 +72,9 @@ where
     },
 }
 
-impl<Color, CustomData> PartialEq for RenderCommand<Color, CustomData>
+impl<Color, CustomData> PartialEq for RenderCommand<'_, Color, CustomData>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
+    Color: KaolinColor,
 {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
@@ -131,59 +135,151 @@ where
     }
 }
 
-#[self_referencing]
-struct RenderCommandsInner<'a, Color, CustomData>
-where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor + 'a,
-    CustomData: 'a,
-{
-    root: FlexBox<'a, Color, CustomData>,
-    #[borrows(root)]
-    #[covariant]
-    iter: Box<dyn Iterator<Item = RenderCommand<Color, CustomData>> + 'this>,
-}
-
-/// Represents a series of rendering commands.
+/// A computed layout, ready to be rendered.
 ///
-/// This struct implements an iterator of the render commands, which should be processed in order.
-pub struct RenderCommands<'a, Color, CustomData>
+/// Commands are not stored anywhere, they are generated while iterating with [`Self::iter`]
+/// (or `for command in &commands`), and should be processed in order.
+///
+/// Dropping this gives the memory back to the [`Kaolin`](crate::Kaolin) instance it comes
+/// from, so that it can be reused by the next frame.
+pub struct RenderCommands<'frame, Color, CustomData>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
+    Color: KaolinColor,
 {
-    inner: RenderCommandsInner<'a, Color, CustomData>,
+    frame: Frame<'frame, Color, CustomData>,
 }
 
-impl<'a, Color, CustomData> RenderCommands<'a, Color, CustomData>
+impl<'frame, Color, CustomData> RenderCommands<'frame, Color, CustomData>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
+    Color: KaolinColor,
 {
-    /// Creates a new set of render commands from a root layout.
-    pub(crate) fn new(root: FlexBox<'a, Color, CustomData>) -> Self {
-        RenderCommands {
-            inner: RenderCommandsInnerBuilder {
-                root,
-                iter_builder: |root| Box::new(root.children.render_nodes()),
-            }
-            .build(),
+    /// Creates a new set of render commands, from a frame whose layout was already computed.
+    pub(crate) fn new(frame: Frame<'frame, Color, CustomData>) -> Self {
+        RenderCommands { frame }
+    }
+
+    /// Iterates over the render commands, in the order they should be drawn.
+    pub fn iter(&self) -> Iter<'_, 'frame, Color, CustomData> {
+        Iter {
+            frame: &self.frame,
+            node: 1, // the root only represents the window, it's not rendered
+            index: 0,
+            text_offset: 0.0,
         }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.inner.borrow_iter().size_hint().0 == 0
+        self.iter().next().is_none()
     }
 
+    /// The number of render commands. This has to walk through the whole layout.
     pub fn len(&self) -> usize {
-        self.inner.borrow_iter().size_hint().0
+        self.iter().count()
     }
 }
 
-impl<'a, Color, CustomData> Iterator for RenderCommands<'a, Color, CustomData>
+impl<'a, 'frame, Color, CustomData> IntoIterator for &'a RenderCommands<'frame, Color, CustomData>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
+    Color: KaolinColor,
 {
-    type Item = RenderCommand<Color, CustomData>;
+    type Item = RenderCommand<'a, Color, CustomData>;
+    type IntoIter = Iter<'a, 'frame, Color, CustomData>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+/// Iterator over the render commands of a layout. See [`RenderCommands::iter`].
+pub struct Iter<'a, 'frame, Color, CustomData>
+where
+    Color: KaolinColor,
+{
+    frame: &'a Frame<'frame, Color, CustomData>,
+    /// Index of the current node.
+    node: usize,
+    /// Index of the next command within the current node, for nodes with more than one.
+    index: usize,
+    /// Height of the lines of the current node that have been already rendered.
+    text_offset: Float,
+}
+
+impl<Color, CustomData> Iter<'_, '_, Color, CustomData>
+where
+    Color: KaolinColor,
+{
+    fn next_node(&mut self) {
+        self.node += 1;
+        self.index = 0;
+        self.text_offset = 0.0;
+    }
+}
+
+impl<'a, Color, CustomData> Iterator for Iter<'a, '_, Color, CustomData>
+where
+    Color: KaolinColor,
+{
+    type Item = RenderCommand<'a, Color, CustomData>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        self.inner.with_iter_mut(|iter| iter.next())
+        let frame = self.frame;
+        loop {
+            let node = frame.nodes.get(self.node)?;
+            match &node.kind {
+                NodeKind::Flex(flex) => {
+                    self.next_node();
+                    return Some(RenderCommand::DrawRectangle {
+                        x: node.x,
+                        y: node.y,
+                        width: node.width,
+                        height: node.height,
+                        color: flex.background_color,
+                        corner_radius: flex.corner_radius,
+                        border: flex.border,
+                    });
+                }
+                NodeKind::Text(element) => {
+                    let content = element.content.resolve(&frame.text);
+                    let lines = &frame.lines[element.lines.0 as usize..element.lines.1 as usize];
+
+                    let y = node.y + self.text_offset;
+                    let text = if let Some(line) = lines.get(self.index) {
+                        self.index += 1;
+                        self.text_offset += line.height;
+                        &content[line.start as usize..line.end as usize]
+                    } else {
+                        // either there are no more lines, or everything was on a single one
+                        self.next_node();
+                        if lines.is_empty() { content } else { "" }
+                    }
+                    .trim();
+
+                    if !text.is_empty() {
+                        return Some(RenderCommand::DrawText {
+                            text,
+                            x: node.x,
+                            y,
+                            font_id: element.style.font_id,
+                            font_size: element.style.font_size,
+                            color: element
+                                .style
+                                .color
+                                .unwrap_or(Color::default_foreground_color()),
+                        });
+                    }
+                }
+                NodeKind::Custom(element) => {
+                    if self.index < element.command_count() {
+                        self.index += 1;
+                        return Some(element.render(
+                            (node.x, node.y),
+                            (node.width, node.height),
+                            self.index - 1,
+                        ));
+                    }
+                    self.next_node();
+                }
+            }
+        }
     }
 }

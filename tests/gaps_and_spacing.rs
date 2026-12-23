@@ -15,7 +15,7 @@ use common::*;
 #[test]
 fn basic_horizontal_gaps() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -26,6 +26,7 @@ fn basic_horizontal_gaps() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     assert_position!(commands.next(), (0.0, 0.0)); // First text
@@ -37,7 +38,7 @@ fn basic_horizontal_gaps() {
 #[test]
 fn vertical_gaps() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -49,6 +50,7 @@ fn vertical_gaps() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     assert_position!(commands.next(), (0.0, 0.0)); // Top text
@@ -61,7 +63,7 @@ fn vertical_gaps() {
 #[test]
 fn gaps_with_space_between_justification() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -76,6 +78,7 @@ fn gaps_with_space_between_justification() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     assert_position!(commands.next(), (0.0, 0.0)); // Left text
@@ -88,7 +91,7 @@ fn gaps_with_space_between_justification() {
 #[test]
 fn gaps_with_space_around_justification() {
     let kaolin = Kaolin::new((600, 400), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(600.0), fixed!(400.0)))
@@ -103,6 +106,7 @@ fn gaps_with_space_around_justification() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (600.0, 400.0));
     // Total content width = 20px, available = 580px
@@ -116,7 +120,7 @@ fn gaps_with_space_around_justification() {
 #[test]
 fn large_gaps() {
     let kaolin = Kaolin::new((500, 300), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(500.0), fixed!(300.0)))
@@ -127,6 +131,7 @@ fn large_gaps() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (500.0, 300.0));
     assert_position!(commands.next(), (0.0, 0.0)); // Left text, vertically centered
@@ -138,7 +143,7 @@ fn large_gaps() {
 #[test]
 fn gaps_with_padding() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -150,6 +155,7 @@ fn gaps_with_padding() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     // Positioning accounts for padding
@@ -162,7 +168,7 @@ fn gaps_with_padding() {
 #[test]
 fn gaps_with_mixed_sizing() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -174,6 +180,7 @@ fn gaps_with_mixed_sizing() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Container
     assert_position!(commands.next(), (0.0, 0.0)); // Fixed 100px element
@@ -195,7 +202,7 @@ fn gaps_with_mixed_sizing() {
 #[test]
 fn zero_gaps() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -206,6 +213,7 @@ fn zero_gaps() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0));
     assert_position!(commands.next(), (0.0, 0.0)); // First text

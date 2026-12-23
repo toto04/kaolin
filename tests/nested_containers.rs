@@ -15,7 +15,7 @@ use common::*;
 #[test]
 fn basic_nested_containers() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(800.0), fixed!(600.0))),
             |k| {
@@ -26,6 +26,7 @@ fn basic_nested_containers() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_multiple!(
         commands.next(),
@@ -49,7 +50,7 @@ fn basic_nested_containers() {
 #[test]
 fn multi_level_nesting_different_directions() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -77,6 +78,7 @@ fn multi_level_nesting_different_directions() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Main container
     assert_size!(commands.next(), (400.0, 600.0)); // Left vertical container
@@ -105,7 +107,7 @@ fn multi_level_nesting_different_directions() {
 #[test]
 fn nested_containers_with_growth() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing!(grow!(1.0))), |k| {
             k.styled(FlexStyle::new().sizing(sizing!(grow!(1.0), fit!())), |k| {
                 k.text("Inner Growth", TextStyle::new())
@@ -115,6 +117,7 @@ fn nested_containers_with_growth() {
             k.text("Sibling", TextStyle::new())
         })
     });
+    let mut commands = commands.iter();
 
     // Each top-level container gets 400px (800/2)
     assert_size!(commands.next(), (400.0, 600.0)); // First container
@@ -133,7 +136,7 @@ fn nested_containers_with_growth() {
 #[test]
 fn nested_containers_different_alignments() {
     let kaolin = Kaolin::new((600, 400), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(600.0), fixed!(400.0)))
@@ -156,6 +159,7 @@ fn nested_containers_different_alignments() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (600.0, 400.0)); // Outer container
     // Centered in outer: (600-200)/2 = 200, (400-100)/2 = 150
@@ -173,7 +177,7 @@ fn nested_containers_different_alignments() {
 #[test]
 fn nested_containers_with_padding() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -188,6 +192,7 @@ fn nested_containers_with_padding() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Outer container
     // Inner positioned within outer padding
@@ -205,7 +210,7 @@ fn nested_containers_with_padding() {
 #[test]
 fn deeply_nested_containers() {
     let kaolin = Kaolin::new((400, 300), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(400.0), fixed!(300.0))),
             |k| {
@@ -226,6 +231,7 @@ fn deeply_nested_containers() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (400.0, 300.0)); // Level 1
     assert_size!(commands.next(), (300.0, 200.0)); // Level 2
@@ -239,7 +245,7 @@ fn deeply_nested_containers() {
 #[test]
 fn nested_fit_and_fixed_sizing() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(800.0), fixed!(600.0))),
             |k| {
@@ -252,6 +258,7 @@ fn nested_fit_and_fixed_sizing() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Outer fixed container
     assert_size!(commands.next(), (170.0, 20.0)); // Inner container fits to content

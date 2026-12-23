@@ -84,17 +84,6 @@
       }
     },
     {
-      "name": "Debug integration test 'bench'",
-      "type": "lldb",
-      "request": "launch",
-      "cargo": {
-        "args": [
-          "test",
-          "--test=bench"
-        ]
-      }
-    },
-    {
       "name": "Debug integration test 'color_inheritance'",
       "type": "lldb",
       "request": "launch",

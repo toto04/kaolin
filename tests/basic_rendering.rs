@@ -16,9 +16,9 @@ fn render_text_element() {
     let commands = kaolin.draw::<()>(|k| k.text("Hello, Kaolin!", TextStyle::new()));
 
     assert_eq!(
-        commands.collect::<Vec<_>>(),
+        commands.iter().collect::<Vec<_>>(),
         vec![RenderCommand::DrawText {
-            text: "Hello, Kaolin!".to_string(),
+            text: "Hello, Kaolin!",
             x: 0.0,
             y: 0.0,
             font_id: 0,
@@ -41,7 +41,7 @@ fn render_empty_flex_container() {
     });
 
     assert_eq!(
-        commands.collect::<Vec<_>>(),
+        commands.iter().collect::<Vec<_>>(),
         vec![RenderCommand::DrawRectangle {
             color: TestColor::Transparent,
             x: 0.0,
@@ -63,9 +63,9 @@ fn render_text_with_custom_font() {
         kaolin.draw::<()>(|k| k.text("Custom Font", TextStyle::new().font_id(5).font_size(24.0)));
 
     assert_eq!(
-        commands.collect::<Vec<_>>(),
+        commands.iter().collect::<Vec<_>>(),
         vec![RenderCommand::DrawText {
-            text: "Custom Font".to_string(),
+            text: "Custom Font",
             x: 0.0,
             y: 0.0,
             font_id: 5,
@@ -88,7 +88,7 @@ fn render_container_with_text() {
     });
 
     assert_eq!(
-        commands.collect::<Vec<_>>(),
+        commands.iter().collect::<Vec<_>>(),
         vec![
             RenderCommand::DrawRectangle {
                 color: TestColor::Transparent,
@@ -100,7 +100,7 @@ fn render_container_with_text() {
                 border: Border::default(),
             },
             RenderCommand::DrawText {
-                text: "Inside".to_string(),
+                text: "Inside",
                 x: 0.0,
                 y: 0.0,
                 font_id: 0,
@@ -123,10 +123,10 @@ fn render_multiple_text_elements() {
     });
 
     assert_eq!(
-        commands.collect::<Vec<_>>(),
+        commands.iter().collect::<Vec<_>>(),
         vec![
             RenderCommand::DrawText {
-                text: "First".to_string(),
+                text: "First",
                 x: 0.0,
                 y: 0.0,
                 font_id: 0,
@@ -134,7 +134,7 @@ fn render_multiple_text_elements() {
                 color: TestColor::Black,
             },
             RenderCommand::DrawText {
-                text: "Second".to_string(),
+                text: "Second",
                 x: 50.0, // First text width (5 chars * 10px)
                 y: 0.0,
                 font_id: 0,
@@ -142,7 +142,7 @@ fn render_multiple_text_elements() {
                 color: TestColor::Black,
             },
             RenderCommand::DrawText {
-                text: "Third".to_string(),
+                text: "Third",
                 x: 110.0, // First + Second width (5 + 6 chars * 10px)
                 y: 0.0,
                 font_id: 0,
@@ -165,7 +165,7 @@ fn render_fit_to_content_container() {
     });
 
     assert_eq!(
-        commands.collect::<Vec<_>>(),
+        commands.iter().collect::<Vec<_>>(),
         vec![
             RenderCommand::DrawRectangle {
                 color: TestColor::Transparent,
@@ -177,7 +177,7 @@ fn render_fit_to_content_container() {
                 border: Border::default(),
             },
             RenderCommand::DrawText {
-                text: "Auto Size".to_string(),
+                text: "Auto Size",
                 x: 0.0,
                 y: 0.0,
                 font_id: 0,

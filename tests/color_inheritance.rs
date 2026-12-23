@@ -11,11 +11,12 @@ use common::*;
 #[test]
 fn basic_color_inheritance() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("Hello, Kaolin!", TextStyle::new())
         })
     });
+    let mut commands = commands.iter();
 
     assert_color!(commands.nth(1), TestColor::Red);
 }
@@ -25,7 +26,7 @@ fn basic_color_inheritance() {
 #[test]
 fn multi_level_color_inheritance() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.styled(FlexStyle::new(), |k| {
                 // No color set, should inherit
@@ -36,6 +37,7 @@ fn multi_level_color_inheritance() {
             })
         })
     });
+    let mut commands = commands.iter();
 
     // Skip containers and check text color
     commands.next(); // Outer container
@@ -49,7 +51,7 @@ fn multi_level_color_inheritance() {
 #[test]
 fn color_inheritance_override() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("Red Text", TextStyle::new())
                 .styled(FlexStyle::new().color(TestColor::Black), |k| {
@@ -57,6 +59,7 @@ fn color_inheritance_override() {
                 })
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Red); // First text should be red
@@ -69,12 +72,13 @@ fn color_inheritance_override() {
 #[test]
 fn explicit_text_color_override() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("Inherited Red", TextStyle::new())
                 .text("Explicit Black", TextStyle::new().color(TestColor::Black))
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Red); // Should inherit red
@@ -86,13 +90,14 @@ fn explicit_text_color_override() {
 #[test]
 fn color_inheritance_multiple_siblings() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("First", TextStyle::new())
                 .text("Second", TextStyle::new())
                 .text("Third", TextStyle::new())
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Red); // First text
@@ -105,12 +110,13 @@ fn color_inheritance_multiple_siblings() {
 #[test]
 fn default_color_behavior() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new(), |k| {
             // No color specified
             k.text("Default Color", TextStyle::new())
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Black); // Should use default black
@@ -121,7 +127,7 @@ fn default_color_behavior() {
 #[test]
 fn complex_color_inheritance_scenario() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("Red Header", TextStyle::new())
                 .styled(FlexStyle::new(), |k| {
@@ -133,6 +139,7 @@ fn complex_color_inheritance_scenario() {
                 })
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Outer container
     assert_color!(commands.next(), TestColor::Red); // Header

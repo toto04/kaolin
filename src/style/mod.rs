@@ -13,10 +13,11 @@ use derive_setters::Setters;
 use crate::style::layout::Layout;
 use crate::style::padding::Padding;
 use crate::style::sizing::BoxSizing;
+use crate::utils::floats::Float;
 
 /// Trait for defining colors in the Kaolin UI framework.
 /// This color should be tied to the renderer.
-pub trait KaolinColor: Default + Copy + PartialEq {
+pub trait KaolinColor: Default + Copy + PartialEq + 'static {
     /// default color for things like text and borders.
     fn default_foreground_color() -> Self {
         Self::default()
@@ -46,7 +47,7 @@ where
     /// The padding around the flex item
     pub padding: Padding,
     /// The corner radius for the flex item
-    pub corner_radius: f32,
+    pub corner_radius: Float,
     /// The border configuration for the flex item
     pub border: border::Border<Color>,
 }
@@ -101,7 +102,7 @@ where
     /// The ID of the font to use for the text element. Intepretation depends on the renderer.
     pub font_id: u32,
     /// The size of the font to use for the text element. (Default: 16.0)
-    pub font_size: f32,
+    pub font_size: Float,
     /// Color of the text.
     #[setters(strip_option)]
     pub color: Option<Color>,

@@ -11,10 +11,11 @@ use common::*;
 #[test]
 fn proportional_growth_factors() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing! { grow!(1.0) }), |k| k)
             .styled(FlexStyle::new().sizing(sizing! { grow!(3.0) }), |k| k)
     });
+    let mut commands = commands.iter();
 
     // Total growth factor = 4, available width = 800
     // First gets 1/4 = 200px, Second gets 3/4 = 600px
@@ -35,11 +36,12 @@ fn proportional_growth_factors() {
 #[test]
 fn mixed_fixed_and_growable_sizing() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing! { fixed!(200.0) }), |k| k)
             .styled(FlexStyle::new().sizing(sizing! { grow!(1.0) }), |k| k)
             .styled(FlexStyle::new().sizing(sizing! { fixed!(100.0) }), |k| k)
     });
+    let mut commands = commands.iter();
 
     // Fixed elements: 200 + 100 = 300px, remaining: 500px for growable element
     assert_size!(commands.next(), (200.0, _));
@@ -52,13 +54,14 @@ fn mixed_fixed_and_growable_sizing() {
 #[test]
 fn size_constraints_with_growth() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing! { grow!(1.0, 50.0, 150.0) }), // min 50, max 150
             |k| k,
         )
         .styled(FlexStyle::new().sizing(sizing! { grow!() }), |k| k)
     });
+    let mut commands = commands.iter();
 
     // First element capped at 150px max, remaining 650px goes to second element
     assert_size!(commands.next(), (150.0, _));
@@ -70,7 +73,7 @@ fn size_constraints_with_growth() {
 #[test]
 fn fit_sizing_with_max_constraint() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing! { fit!(200.0) }), // max 200px
             |k| {
@@ -81,6 +84,7 @@ fn fit_sizing_with_max_constraint() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     // Text would be 430px wide but constrained to 200px max
     assert_size!(commands.next(), (200.0, 60.0));
@@ -94,11 +98,12 @@ fn fit_sizing_with_max_constraint() {
 #[test]
 fn fit_sizing_adapts_to_content() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing! { fit!() }), |k| {
             k.text("Short", TextStyle::new()) // 50px wide
         })
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (50.0, 20.0)); // Fits exactly to content
 }
@@ -108,7 +113,7 @@ fn fit_sizing_adapts_to_content() {
 #[test]
 fn vertical_growth_behavior() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -125,6 +130,7 @@ fn vertical_growth_behavior() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Container
     // Height distributed: 1/3 and 2/3 of 600px
@@ -137,7 +143,7 @@ fn vertical_growth_behavior() {
 #[test]
 fn nested_growth_behavior() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing! { grow!(1.0) }), |k| {
             k.styled(
                 FlexStyle::new().sizing(sizing! { grow!(1.0), fit!() }),
@@ -146,6 +152,7 @@ fn nested_growth_behavior() {
         })
         .styled(FlexStyle::new().sizing(sizing! { grow!(1.0) }), |k| k)
     });
+    let mut commands = commands.iter();
 
     // Both outer containers get 400px each (800/2)
     assert_size!(commands.next(), (400.0, 600.0));
@@ -159,7 +166,7 @@ fn nested_growth_behavior() {
 #[test]
 fn growth_with_padding() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -170,6 +177,7 @@ fn growth_with_padding() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Container
     // Available space after padding: 700px width, 500px height
@@ -191,7 +199,7 @@ fn growth_with_padding() {
 #[test]
 fn basic_shrinking_scenario() {
     let kaolin = Kaolin::new((300, 200), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(300.0), fixed!(200.0))),
             |k| {
@@ -200,6 +208,7 @@ fn basic_shrinking_scenario() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     // Total requested: 350px in 300px container - should trigger shrinking
     assert_size!(commands.next(), (300.0, 200.0)); // Container

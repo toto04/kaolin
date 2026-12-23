@@ -17,7 +17,7 @@ fn main() {
         raylib_renderer.draw(|k| {
             use raylib::color::Color;
 
-            k.with(
+            k.styled(
                 FlexStyle::new()
                     .background_color(Color::WHITE)
                     .layout(

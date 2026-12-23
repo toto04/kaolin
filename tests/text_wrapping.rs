@@ -15,12 +15,13 @@ use common::*;
 #[test]
 fn basic_text_wrapping() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(100.0), fit!())),
             |k| k.text("This is a long text that should wrap", TextStyle::new()),
         )
     });
+    let mut commands = commands.iter();
 
     assert_multiple!(
         commands.next(),
@@ -59,12 +60,13 @@ fn basic_text_wrapping() {
 #[test]
 fn narrow_container_text_wrapping() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(25.0), fit!())), // Only 2.5 characters width
             |k| k.text("Hello World", TextStyle::new()),
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (25.0, 40.0)); // whitespace wrapping == 2 lines
     // Text should be broken character by character if needed
@@ -75,7 +77,7 @@ fn narrow_container_text_wrapping() {
 #[test]
 fn text_wrapping_with_padding() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(120.0), fit!()))
@@ -83,6 +85,7 @@ fn text_wrapping_with_padding() {
             |k| k.text("Text with padding wrapping", TextStyle::new()),
         )
     });
+    let mut commands = commands.iter();
 
     // Available width for text = 120 - 20 (padding) = 100px = 10 characters
     assert_size!(commands.next(), (120.0, 80.0)); // Container with padding (3 lines + 20px pad)
@@ -94,7 +97,7 @@ fn text_wrapping_with_padding() {
 #[test]
 fn text_wrapping_vertical_layout() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -107,6 +110,7 @@ fn text_wrapping_vertical_layout() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Main container
     // Inner container should wrap text within 90px width
@@ -118,7 +122,7 @@ fn text_wrapping_vertical_layout() {
 #[test]
 fn multiple_texts_wrapping() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(800.0), fixed!(600.0)))
@@ -135,6 +139,7 @@ fn multiple_texts_wrapping() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (800.0, 600.0)); // Main container
     assert_size!(commands.next(), (_, 40.0)); // First text container (2 lines)
@@ -148,12 +153,13 @@ fn multiple_texts_wrapping() {
 #[test]
 fn no_wrapping_needed() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(500.0), fit!())),
             |k| k.text("Short text", TextStyle::new()), // 100px wide, fits easily
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (500.0, 20.0)); // Container with single line height
     assert_position!(commands.next(), (0.0, 0.0)); // Single text line
@@ -164,7 +170,7 @@ fn no_wrapping_needed() {
 #[test]
 fn text_wrapping_with_alignment() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(100.0), fit!()))
@@ -172,6 +178,7 @@ fn text_wrapping_with_alignment() {
             |k| k.text("Center aligned wrapping text", TextStyle::new()),
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (100.0, 80.0)); // Container for 4 lines
     // Each wrapped line should be centered within the 100px container
@@ -183,12 +190,13 @@ fn text_wrapping_with_alignment() {
 #[test]
 fn empty_text_wrapping() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(100.0), fit!())),
             |k| k.text("", TextStyle::new()), // Empty text
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (100.0, 0.0)); // Container should have zero height
     // No text commands should be generated for empty text

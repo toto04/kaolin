@@ -11,7 +11,7 @@ use common::*;
 #[test]
 fn basic_border_rendering() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(200.0), fixed!(100.0)))
@@ -19,6 +19,7 @@ fn basic_border_rendering() {
             |k| k,
         )
     });
+    let mut commands = commands.iter();
 
     let cmd = commands.next().unwrap();
     match cmd {
@@ -35,7 +36,7 @@ fn basic_border_rendering() {
 #[test]
 fn corner_radius_rendering() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(200.0), fixed!(100.0)))
@@ -43,6 +44,7 @@ fn corner_radius_rendering() {
             |k| k,
         )
     });
+    let mut commands = commands.iter();
 
     let cmd = commands.next().unwrap();
     match cmd {
@@ -58,7 +60,7 @@ fn corner_radius_rendering() {
 #[test]
 fn background_color_rendering() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(200.0), fixed!(100.0)))
@@ -66,6 +68,7 @@ fn background_color_rendering() {
             |k| k,
         )
     });
+    let mut commands = commands.iter();
 
     let cmd = commands.next().unwrap();
     match cmd {
@@ -81,7 +84,7 @@ fn background_color_rendering() {
 #[test]
 fn combined_styling_properties() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(300.0), fixed!(200.0)))
@@ -91,6 +94,7 @@ fn combined_styling_properties() {
             |k| k.text("Styled", TextStyle::new()),
         )
     });
+    let mut commands = commands.iter();
 
     let cmd = commands.next().unwrap();
     match cmd {
@@ -118,7 +122,7 @@ fn combined_styling_properties() {
 #[test]
 fn padding_with_styling() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(200.0), fixed!(100.0)))
@@ -127,6 +131,7 @@ fn padding_with_styling() {
             |k| k.text("Padded", TextStyle::new()),
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (200.0, 100.0)); // Container
     assert_position!(commands.next(), (20.0, 20.0)); // Text offset by padding
@@ -137,7 +142,7 @@ fn padding_with_styling() {
 #[test]
 fn asymmetric_padding() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(400.0), fixed!(300.0)))
@@ -145,6 +150,7 @@ fn asymmetric_padding() {
             |k| k.text("Asymmetric", TextStyle::new()),
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (400.0, 300.0)); // Container
     assert_position!(commands.next(), (10.0, 15.0)); // Text offset by left and top padding
@@ -155,7 +161,7 @@ fn asymmetric_padding() {
 #[test]
 fn padding_with_vertical_layout() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(200.0), fixed!(300.0)))
@@ -167,6 +173,7 @@ fn padding_with_vertical_layout() {
             },
         )
     });
+    let mut commands = commands.iter();
 
     assert_size!(commands.next(), (200.0, 300.0)); // Container
     assert_position!(commands.next(), (30.0, 30.0)); // First text
@@ -178,7 +185,7 @@ fn padding_with_vertical_layout() {
 #[test]
 fn styling_with_color_inheritance() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
                 .sizing(sizing!(fixed!(300.0), fixed!(200.0)))
@@ -188,6 +195,7 @@ fn styling_with_color_inheritance() {
             |k| k.text("Styled Text", TextStyle::new()),
         )
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Red); // Text should inherit red color
