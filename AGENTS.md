@@ -63,7 +63,6 @@ Never use `--all-features`: `raylib` disables the `embedded` renderer, so that w
 ## Gotchas
 
 - Known limitations are [listed in the README](README.md#known-limitations). They are not regressions, but update the list if you fix one
-- `src/utils/uuid.rs` is not compiled, and the `uuid` dependency is unused
 - With the `embedded` feature, `KaolinColor` is implemented for all the colors of `embedded-graphics`
 - `README.md` is also the documentation of the crate: its code blocks are tests, and links must be absolute
 
