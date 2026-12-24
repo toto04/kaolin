@@ -196,6 +196,7 @@ fn custom_element_with_multiple_commands() {
             (x, y): (Float, Float),
             (width, height): (Float, Float),
             index: usize,
+            _inherited_color: TestColor,
         ) -> RenderCommand<'_, TestColor, ()> {
             match index {
                 0 => RenderCommand::DrawText {

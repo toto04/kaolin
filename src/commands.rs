@@ -268,13 +268,17 @@ where
                         });
                     }
                 }
-                NodeKind::Custom(element) => {
+                NodeKind::Custom {
+                    element,
+                    inherited_color,
+                } => {
                     if self.index < element.command_count() {
                         self.index += 1;
                         return Some(element.render(
                             (node.x, node.y),
                             (node.width, node.height),
                             self.index - 1,
+                            *inherited_color,
                         ));
                     }
                     self.next_node();

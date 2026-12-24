@@ -224,7 +224,7 @@ Implement `KaolinRenderer`, or just use the `Kaolin` struct like in the example 
 
 ## Custom elements
 
-Anything that implements `KaolinElement` can be added to a layout with `k.with_element(&element)`. Elements define their own size, and can either use the existing commands or emit `RenderCommand::Custom` with some data for the renderer. The documentation of the trait has an example.
+Anything that implements `KaolinElement` can be added to a layout with `k.with_element(&element)`. Elements define their own size, and can either use the existing commands or emit `RenderCommand::Custom` with some data for the renderer. They also receive the color inherited from their container. The documentation of the trait has an example.
 
 ## Memory
 

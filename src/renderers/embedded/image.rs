@@ -35,6 +35,7 @@ where
         offsets: (Float, Float),
         size: (Float, Float),
         _index: usize,
+        _inherited_color: Color,
     ) -> RenderCommand<'_, Color, Image<'frame, I>> {
         RenderCommand::Custom {
             x: offsets.0,

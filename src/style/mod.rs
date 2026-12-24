@@ -34,7 +34,8 @@ pub struct FlexStyle<Color>
 where
     Color: Default + Copy + PartialEq + KaolinColor,
 {
-    /// Set the text color to be inherited by default by all child elements
+    /// Set the text color to be inherited by default by all child elements.
+    /// Custom elements receive it when they are [rendered](crate::elements::KaolinElement::render).
     #[setters(strip_option)]
     pub color: Option<Color>,
     /// The background color for the flex item

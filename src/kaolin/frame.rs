@@ -208,9 +208,13 @@ where
     pub fn push_custom(
         &mut self,
         element: &'frame (dyn KaolinElement<Color, CustomData> + 'frame),
+        inherited_color: Color,
     ) {
         self.nodes.push(Node::new(
-            NodeKind::Custom(element),
+            NodeKind::Custom {
+                element,
+                inherited_color,
+            },
             element.get_sizing_dimensions(),
         ));
     }
@@ -245,7 +249,7 @@ where
                     element.lines = (first_line, self.lines.len() as u32);
                     node.height = node.height_constraints.clamped(height);
                 }
-                NodeKind::Custom(element) => {
+                NodeKind::Custom { element, .. } => {
                     let height = element.fit_height_unbound(node.width);
                     node.height = node.height_constraints.clamped(height);
                 }

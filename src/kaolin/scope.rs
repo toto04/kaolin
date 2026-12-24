@@ -49,11 +49,18 @@ where
     /// elements.
     ///
     /// Example:
-    /// ```ignore
-    /// k.with(FlexStyle::new(), |k| {
-    ///     k.text("Hello, world!", TextStyle::new()) // inside the new child
-    /// })
-    /// .text("Hello from the parent!", TextStyle::new()) // inside the parent, after the child
+    /// ```
+    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
+    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
+    /// # struct Mono(bool);
+    /// # impl KaolinColor for Mono {}
+    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// let commands = kaolin.draw::<()>(|k| {
+    ///     k.styled(FlexStyle::new(), |k| {
+    ///         k.text("Hello, world!", TextStyle::new()) // inside the new child
+    ///     })
+    ///     .text("Hello from the parent!", TextStyle::new()) // inside the parent, after the child
+    /// });
     /// ```
     pub fn styled(
         mut self,
@@ -168,7 +175,7 @@ where
         mut self,
         element: &'frame Element,
     ) -> Self {
-        self.frame.push_custom(element);
+        self.frame.push_custom(element, self.color);
         self
     }
 }

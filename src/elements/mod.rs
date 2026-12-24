@@ -59,7 +59,10 @@ where
 {
     Flex(FlexBox<Color>),
     Text(TextElement<'frame, Color>),
-    Custom(&'frame (dyn KaolinElement<Color, CustomData> + 'frame)),
+    Custom {
+        element: &'frame (dyn KaolinElement<Color, CustomData> + 'frame),
+        inherited_color: Color,
+    },
 }
 
 /// A node in the layout tree

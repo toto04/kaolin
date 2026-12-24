@@ -40,6 +40,7 @@ use crate::{
 ///         (x, y): (Float, Float),
 ///         (width, height): (Float, Float),
 ///         _index: usize,
+///         _inherited_color: Mono,
 ///     ) -> RenderCommand<'_, Mono, u8> {
 ///         RenderCommand::Custom { x, y, width, height, data: self.percent }
 ///     }
@@ -68,11 +69,16 @@ where
     ///
     /// This is called once for each `index` in `0..self.command_count()`. `offsets` and
     /// `size` are the final values computed by the layout, in absolute coordinates.
+    ///
+    /// `inherited_color` is the one set by the closest container with a
+    /// [`color`](crate::style::FlexStyle::color), or the default foreground color. It's the same
+    /// that a text in place of this element would have, using it is up to the element.
     fn render(
         &self,
         offsets: (Float, Float),
         size: (Float, Float),
         index: usize,
+        inherited_color: Color,
     ) -> RenderCommand<'_, Color, CustomData>;
 
     /// How many commands are needed to draw the element, `1` by default.
