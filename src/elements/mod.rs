@@ -114,44 +114,38 @@ where
         }
     }
 
-    /// ### Grows (or shrinks) the width of the element within the given limit.
-    /// Returns the amount of growth/shrinkage actually applied.
-    ///
-    /// The returned value differs from the input value only if the element was
-    /// constrained by its minimum or maximum size.
-    fn grow_width(&mut self, limit: Float) -> Float {
-        let amount = self.width_constraints.clamped(self.width + limit) - self.width;
-        if self.growable_width && amount > 0.0 {
-            self.width += amount;
-            self.growable_width = amount == limit; // constrained, no more growth possible
-            amount
-        } else if self.shrinkable && amount < 0.0 {
-            self.width += amount;
-            self.shrinkable = amount == limit; // constrained, no more shrinking possible
-            amount
-        } else {
-            // no more change possible at all
-            self.growable_width = false;
-            self.shrinkable = false;
-            0.0
-        }
-    }
-
-    /// ### Grows the height of the element within the given limit.
+    /// ### Grows the width of the element up to the target, or to its maximum.
     /// Returns the amount of growth actually applied.
     ///
-    /// The returned value differs from the input value only if the element was
-    /// constrained by its maximum size.
-    fn grow_height(&mut self, limit: Float) -> Float {
-        let amount = self.height_constraints.clamped(self.height + limit) - self.height;
-        if self.growable_height && amount > 0.0 {
-            self.height += amount;
-            self.growable_height = amount == limit; // constrained, no more growth possible
-            amount
-        } else {
-            self.growable_height = false;
-            0.0
-        }
+    /// The element is marked as not growable when it reaches its maximum, or when the target
+    /// is too close to make any difference. This guarantees that distributing space ends.
+    fn grow_width(&mut self, target: Float) -> Float {
+        let previous = self.width;
+        self.width = self.width_constraints.clamped(target).max(previous);
+        self.growable_width = self.width > previous && self.width < self.width_constraints.max;
+        self.width - previous
+    }
+
+    /// ### Shrinks the width of the element down to the target, or to its minimum.
+    /// Returns the amount of shrinkage actually applied, as a positive number.
+    ///
+    /// Same as [`Self::grow_width`], but in the other direction.
+    fn shrink_width(&mut self, target: Float) -> Float {
+        let previous = self.width;
+        self.width = self.width_constraints.clamped(target).min(previous);
+        self.shrinkable = self.width < previous && self.width > self.width_constraints.min;
+        previous - self.width
+    }
+
+    /// ### Grows the height of the element up to the target, or to its maximum.
+    /// Returns the amount of growth actually applied.
+    ///
+    /// Same as [`Self::grow_width`], but for the height.
+    fn grow_height(&mut self, target: Float) -> Float {
+        let previous = self.height;
+        self.height = self.height_constraints.clamped(target).max(previous);
+        self.growable_height = self.height > previous && self.height < self.height_constraints.max;
+        self.height - previous
     }
 }
 

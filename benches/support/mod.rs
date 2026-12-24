@@ -11,11 +11,13 @@ pub mod clay;
 pub mod kaolin;
 pub mod scenarios;
 
+use ::kaolin::utils::floats::Float;
+
 #[derive(Clone, Copy)]
 pub enum Size {
     Fit,
     Grow,
-    Fixed(f32),
+    Fixed(Float),
 }
 
 #[derive(Clone, Copy)]
@@ -80,31 +82,31 @@ impl Scenario {
 }
 
 /// The same monospaced font is used by both libraries. Returns `(width, height)`.
-pub fn measure(text: &str) -> (f32, f32) {
-    (text.len() as f32 * 6.0, 10.0)
+pub fn measure(text: &str) -> (Float, Float) {
+    (text.len() as Float * 6.0, 10.0)
 }
 
 /// Same as [`measure`], but spaces don't take any space.
 ///
 /// When deciding if a word fits on a line, Clay also counts the space that comes after it while
 /// Kaolin doesn't. This font makes that irrelevant.
-pub fn measure_without_spaces(text: &str) -> (f32, f32) {
+pub fn measure_without_spaces(text: &str) -> (Float, Float) {
     let characters = text.bytes().filter(|c| *c != b' ').count();
-    (characters as f32 * 6.0, 10.0)
+    (characters as Float * 6.0, 10.0)
 }
 
 /// What is common between the render commands of the two libraries.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
     Rectangle {
-        x: f32,
-        y: f32,
-        width: f32,
-        height: f32,
+        x: Float,
+        y: Float,
+        width: Float,
+        height: Float,
     },
     Text {
-        x: f32,
-        y: f32,
+        x: Float,
+        y: Float,
         text: String,
     },
 }

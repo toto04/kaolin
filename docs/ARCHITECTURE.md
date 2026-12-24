@@ -66,7 +66,11 @@ A node also has its style, its size constraints, and its final size and position
 
 Widths are done before heights because of text: how tall it is depends on how wide it is.
 
-Growing and shrinking work like in Clay: the smallest child grows until it's as big as the second smallest, then they grow together, and so on. Shrinking is the opposite, starting from the biggest. A child stops when it reaches one of its limits. The width is considered done when there's less than 1 pixel left to distribute.
+Growing and shrinking work like in Clay: the smallest child grows until it's as big as the second smallest, then they grow together, and so on. Shrinking is the opposite, starting from the biggest. A child stops when it reaches one of its limits. When children have different factors, what's left is split proportionally among the smallest ones, but none of them gets past the second smallest in a single step.
+
+Children are always given the exact size they have to reach, not how much they should change: this way the ones that become equal are *exactly* equal, and can be compared without a tolerance even with `f32`. Each step uses all of the space, reaches another size, or stops a child, so there are only a few of them.
+
+Sizes are considered done when there's less than 0.01 pixels left to distribute, like in Clay. For widths, this is also how much a text can overflow before being shrunk: rounding errors would otherwise make it wrap in a container that was sized to fit it.
 
 ## Text and lifetimes
 

@@ -29,8 +29,8 @@ jobs:
             run: cargo test
           - name: Test (embedded)
             run: cargo test --features embedded --tests
-          - name: Check (float64)
-            run: cargo check --lib --features embedded,float64
+          - name: Test (float64)
+            run: cargo test --features embedded,float64 --tests
           - name: Check (raylib)
             packages: cmake libasound2-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev libwayland-dev libxkbcommon-dev
             run: cargo check --example raylib --features raylib

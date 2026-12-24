@@ -1,5 +1,7 @@
 //! Checks that Kaolin computes the same layouts as Clay, for what is supported by both.
 
+use ::kaolin::utils::floats::Float;
+
 #[path = "../benches/support/mod.rs"]
 mod support;
 
@@ -8,11 +10,11 @@ use support::{
     scenarios,
 };
 
-/// Kaolin stops distributing the width when there's less than a pixel left
-const TOLERANCE: f32 = 1.0;
+/// Both stop distributing the width when there's less than this left
+const TOLERANCE: Float = 0.01;
 
 fn matches(a: &Command, b: &Command) -> bool {
-    let close = |a: f32, b: f32| (a - b).abs() <= TOLERANCE;
+    let close = |a: Float, b: Float| (a - b).abs() <= TOLERANCE;
     match (a, b) {
         (
             Command::Rectangle {
@@ -45,7 +47,7 @@ fn matches(a: &Command, b: &Command) -> bool {
     }
 }
 
-fn assert_parity(scenario: &Scenario, measure: fn(&str) -> (f32, f32)) {
+fn assert_parity(scenario: &Scenario, measure: fn(&str) -> (Float, Float)) {
     let kaolin = kaolin::commands(scenario, measure);
     let clay = clay::commands(scenario, measure);
     let name = scenario.name;
@@ -114,15 +116,12 @@ fn combinations() -> Vec<Scenario> {
 fn wrapping_widths() -> Vec<Scenario> {
     let text = "The quick brown fox jumps over the lazy dog\nThen it takes a nap";
     (30..300)
-        // Kaolin lets things overflow by up to a pixel before shrinking them. As characters are 6
-        // pixels wide, this is when a line is exactly one pixel too long
-        .filter(|width| width % 6 != 5)
         .map(|width| Scenario {
             name: "wrapping widths",
             window: (320, 240),
             elements: vec![Element::Flex(
                 Flex {
-                    width: Size::Fixed(width as f32),
+                    width: Size::Fixed(width as Float),
                     height: Size::Fit,
                     padding: 0,
                     ..CONTAINER
@@ -131,6 +130,37 @@ fn wrapping_widths() -> Vec<Scenario> {
             )],
         })
         .collect()
+}
+
+/// Children with contents of different sizes that have to grow together
+fn growing_contents() -> Vec<Scenario> {
+    let mut scenarios = Vec::new();
+    for vertical in [false, true] {
+        for seed in 0..500 {
+            // sizes that are neither sorted nor whole numbers
+            let sizes =
+                (0..2 + seed % 5).map(|i| ((seed + 1) * (i + 3) * 37 % 101) as Float * 0.73);
+            let child = |size| {
+                let content = Flex {
+                    width: Size::Fixed(size),
+                    height: Size::Fixed(size),
+                    padding: 0,
+                    ..CONTAINER
+                };
+                Element::Flex(CONTAINER, vec![Element::Flex(content, vec![])])
+            };
+            let container = Flex {
+                vertical,
+                ..CONTAINER
+            };
+            scenarios.push(Scenario {
+                name: "growing contents",
+                window: (600, 600),
+                elements: vec![Element::Flex(container, sizes.map(child).collect())],
+            });
+        }
+    }
+    scenarios
 }
 
 /// Clay counts the space after a word when checking if it fits on the line, Kaolin doesn't.
@@ -203,6 +233,9 @@ fn same_layouts_as_clay() {
         }
     }
     for scenario in combinations() {
+        assert_parity(&scenario, measure);
+    }
+    for scenario in growing_contents() {
         assert_parity(&scenario, measure);
     }
     for scenario in wrapping_widths() {

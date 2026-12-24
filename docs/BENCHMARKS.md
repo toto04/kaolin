@@ -91,7 +91,6 @@ Things that are supported by both but don't give the same result:
 - When checking if a word fits on a line, Clay also counts the space after it. Kaolin can fit slightly more text
 - Clay shrinks both widths and heights, Kaolin only widths
 - Clay containers never become smaller than their content, unless they are meant to scroll
-- Kaolin can leave up to a pixel of horizontal space unused, or overflow by the same amount
 
 ## Adding a scenario
 

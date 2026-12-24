@@ -44,6 +44,12 @@ where
     }
 }
 
+/// There's nothing left to distribute when it's less than this, in pixels. Same as Clay.
+///
+/// Without it a container that fits its text perfectly could end up being slightly smaller
+/// than it because of rounding, which would make the text wrap.
+const EPSILON: Float = 0.01;
+
 /// The two smallest distinct values, or `Float::MAX` if there aren't enough.
 fn two_smallest(values: impl Iterator<Item = Float>) -> (Float, Float) {
     values.fold((Float::MAX, Float::MAX), |(first, second), value| {
@@ -119,13 +125,13 @@ where
         nodes: &mut [Node<Color, CustomData>],
     ) {
         if !self.is_horizontal() {
-            // in the cross axis each child has its own remaining space
+            // in the cross axis each child has its own space
+            let available = current_width - self.padding.x();
             for child in children_mut(nodes) {
-                let remaining = current_width - child.width - self.padding.x();
-                if (remaining > 0.0 && child.growable_width)
-                    || (remaining < 0.0 && child.shrinkable)
-                {
-                    child.grow_width(remaining);
+                if child.growable_width && child.width < available {
+                    child.grow_width(available);
+                } else if child.shrinkable && child.width > available + EPSILON {
+                    child.shrink_width(available);
                 }
             }
             return;
@@ -135,7 +141,7 @@ where
         let mut remaining = current_width - self.padding.x() - used - self.cumulative_gaps(nodes);
 
         // the biggest children shrink first, until they are as big as the second biggest
-        while remaining < -1.0 {
+        while remaining < -EPSILON {
             let shrinkable = || children(nodes).filter(|c| c.shrinkable);
             let (biggest, second_biggest) = two_biggest(shrinkable().map(|c| c.width));
             let count = shrinkable().filter(|c| c.width == biggest).count();
@@ -143,16 +149,19 @@ where
                 break; // nothing left to shrink
             }
 
-            let amount = remaining.max(second_biggest - biggest) / count as Float;
-            remaining -= children_mut(nodes)
+            let target = (biggest + remaining / count as Float).max(second_biggest);
+            remaining += children_mut(nodes)
                 .filter(|c| c.shrinkable && c.width == biggest)
-                .map(|c| c.grow_width(amount))
+                .map(|c| c.shrink_width(target))
                 .sum::<Float>();
         }
 
         // the smallest children grow first, until they are as big as the second smallest
-        while remaining > 1.0 {
-            let growable = || children(nodes).filter(|c| c.growable_width);
+        while remaining > EPSILON {
+            // a factor of zero means that it doesn't want any space
+            let can_grow =
+                |c: &Node<_, _>| c.growable_width && c.width_constraints.grow_factor > 0.0;
+            let growable = || children(nodes).filter(|c| can_grow(c));
             let (smallest, second_smallest) = two_smallest(growable().map(|c| c.width));
             let total_factor: Float = growable()
                 .filter(|c| c.width == smallest)
@@ -162,10 +171,13 @@ where
                 break; // nothing left to grow
             }
 
-            let amount = remaining.min(second_smallest - smallest) / total_factor;
+            let share = remaining / total_factor;
             remaining -= children_mut(nodes)
-                .filter(|c| c.growable_width && c.width == smallest)
-                .map(|c| c.grow_width(amount * c.width_constraints.grow_factor))
+                .filter(|c| can_grow(c) && c.width == smallest)
+                .map(|c| {
+                    let target = smallest + share * c.width_constraints.grow_factor;
+                    c.grow_width(target.min(second_smallest))
+                })
                 .sum::<Float>();
         }
     }
@@ -177,11 +189,11 @@ where
         nodes: &mut [Node<Color, CustomData>],
     ) {
         if self.is_horizontal() {
-            // in the cross axis each child has its own remaining space
+            // in the cross axis each child has its own space
+            let available = current_height - self.padding.y();
             for child in children_mut(nodes) {
-                let remaining = current_height - child.height - self.padding.y();
-                if remaining > 0.0 && child.growable_height {
-                    child.grow_height(remaining);
+                if child.growable_height && child.height < available {
+                    child.grow_height(available);
                 }
             }
             return;
@@ -190,8 +202,10 @@ where
         let used: Float = children(nodes).map(|c| c.height).sum();
         let mut remaining = current_height - self.padding.y() - used - self.cumulative_gaps(nodes);
 
-        while remaining > 0.0 {
-            let growable = || children(nodes).filter(|c| c.growable_height);
+        while remaining > EPSILON {
+            let can_grow =
+                |c: &Node<_, _>| c.growable_height && c.height_constraints.grow_factor > 0.0;
+            let growable = || children(nodes).filter(|c| can_grow(c));
             let (smallest, second_smallest) = two_smallest(growable().map(|c| c.height));
             let total_factor: Float = growable()
                 .filter(|c| c.height == smallest)
@@ -201,10 +215,13 @@ where
                 break; // nothing left to grow
             }
 
-            let amount = remaining.min(second_smallest - smallest) / total_factor;
+            let share = remaining / total_factor;
             remaining -= children_mut(nodes)
-                .filter(|c| c.growable_height && c.height == smallest)
-                .map(|c| c.grow_height(amount * c.height_constraints.grow_factor))
+                .filter(|c| can_grow(c) && c.height == smallest)
+                .map(|c| {
+                    let target = smallest + share * c.height_constraints.grow_factor;
+                    c.grow_height(target.min(second_smallest))
+                })
                 .sum::<Float>();
         }
     }

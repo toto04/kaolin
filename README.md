@@ -180,7 +180,7 @@ kaolin.draw::<()>(|k| {
 | `fit!()` | as big as its content |
 | `fit!(max)`, `fit!(min, max)` | as big as its content, within some limits |
 | `grow!()` | as big as possible, sharing the space equally with its siblings |
-| `grow!(factor)` | same, but with the space assigned proportionally to the factor |
+| `grow!(factor)` | same, but with the space assigned proportionally to the factor. With `0.0` it leaves the free space next to its siblings to them |
 | `grow!(factor, min, max)` | same, within some limits |
 
 When there's not enough space the widest elements are the first to shrink, and text wraps. Heights never shrink, things that don't fit will overflow.

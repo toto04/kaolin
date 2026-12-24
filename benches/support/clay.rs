@@ -1,3 +1,7 @@
+//! Clay always uses `f32`, so everything is converted when `Float` is an `f64`.
+
+#![allow(clippy::unnecessary_cast)] // they are only needed with `float64`
+
 use super::*;
 use clay_layout::{
     Clay, Clay_GetCurrentContext, Clay_SetCullingEnabled, Clay_SetCurrentContext,
@@ -38,7 +42,7 @@ impl Limits {
 pub fn new(
     scenario: &Scenario,
     limits: Limits,
-    measure: impl Fn(&str) -> (f32, f32) + 'static,
+    measure: impl Fn(&str) -> (Float, Float) + 'static,
 ) -> Clay {
     let (width, height) = scenario.window;
     // SAFETY: with no current context, these set the values used to create the next one
@@ -48,7 +52,10 @@ pub fn new(
         Clay_SetMaxMeasureTextCacheWordCount(limits.words as i32);
     }
     let mut clay = Clay::new((f32::from(width), f32::from(height)).into());
-    clay.set_measure_text_function(move |text, _| measure(text).into());
+    clay.set_measure_text_function(move |text, _| {
+        let (width, height) = measure(text);
+        (width as f32, height as f32).into()
+    });
     // SAFETY: the context has just been created. Kaolin never skips elements outside of the
     // window, so Clay shouldn't either.
     unsafe {
@@ -115,27 +122,27 @@ fn sizing(size: Size) -> Sizing {
     match size {
         Size::Fit => fit!(),
         Size::Grow => grow!(),
-        Size::Fixed(size) => fixed!(size),
+        Size::Fixed(size) => fixed!(size as f32),
     }
 }
 
-pub fn commands(scenario: &Scenario, measure: fn(&str) -> (f32, f32)) -> Vec<Command> {
+pub fn commands(scenario: &Scenario, measure: fn(&str) -> (Float, Float)) -> Vec<Command> {
     let mut clay = new(scenario, Limits::DEFAULT, measure);
     let mut commands = Vec::new();
     draw(&mut clay, scenario, |command| {
         let bounds = command.bounding_box;
         match command.config {
             RenderCommandConfig::Rectangle(_) => commands.push(Command::Rectangle {
-                x: bounds.x,
-                y: bounds.y,
-                width: bounds.width,
-                height: bounds.height,
+                x: bounds.x as Float,
+                y: bounds.y as Float,
+                width: bounds.width as Float,
+                height: bounds.height as Float,
             }),
             // Clay may leave spaces around the text, and also renders empty lines
             RenderCommandConfig::Text(text) if !text.text.trim().is_empty() => {
                 commands.push(Command::Text {
-                    x: bounds.x,
-                    y: bounds.y,
+                    x: bounds.x as Float,
+                    y: bounds.y as Float,
                     text: text.text.trim().into(),
                 })
             }

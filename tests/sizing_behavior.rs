@@ -1,6 +1,14 @@
 use kaolin::{
-    Kaolin, fit, fixed, grow, sizing,
-    style::{FlexStyle, TextStyle, padding::Padding},
+    Kaolin,
+    commands::RenderCommand,
+    fit, fixed, grow, sizing,
+    style::{
+        FlexStyle, TextStyle,
+        layout::{Direction, Layout},
+        padding::Padding,
+        sizing::Sizing,
+    },
+    utils::floats::Float,
 };
 
 mod common;
@@ -216,4 +224,175 @@ fn basic_shrinking_scenario() {
     // The test validates that at least some form of constraint handling occurs
 }
 
-use kaolin::style::layout::{Direction, Layout};
+/// Tests that all of the available width is distributed, down to the last pixel.
+/// A separator with a single pixel left used to disappear, but only in horizontal containers.
+#[test]
+fn growing_into_the_last_pixel() {
+    let kaolin = Kaolin::new((100, 100), measure_text);
+    for direction in DIRECTIONS {
+        for space in [1.0, 0.5] {
+            let commands = kaolin.draw::<()>(|k| {
+                k.styled(
+                    FlexStyle::new()
+                        .sizing(sizing!(fixed!(100.0)))
+                        .layout(Layout::new().direction(direction)),
+                    |k| {
+                        k.styled(
+                            FlexStyle::new().sizing(sizing!(fixed!(100.0 - space))),
+                            |k| k,
+                        )
+                        .styled(FlexStyle::new().sizing(sizing!(grow!())), |k| k)
+                    },
+                )
+            });
+            let mut commands = commands.iter().skip(2);
+            match direction {
+                Direction::LeftToRight => assert_size!(commands.next(), (space, 100.0)),
+                _ => assert_size!(commands.next(), (100.0, space)),
+            }
+        }
+    }
+}
+
+/// Draws a container for each size, all children of a 300x300 one.
+/// Returns the size of each child in the direction of the layout.
+fn distribute(
+    direction: Direction,
+    children: impl IntoIterator<Item = (Sizing, Float)>,
+) -> Vec<Float> {
+    let kaolin = Kaolin::new((300, 300), measure_text);
+    let is_row = direction == Direction::LeftToRight;
+    let commands = kaolin.draw::<()>(|k| {
+        k.styled(
+            FlexStyle::new()
+                .sizing(sizing!(fixed!(300.0)))
+                .layout(Layout::new().direction(direction)),
+            |k| {
+                children.into_iter().fold(k, |k, (size, content)| {
+                    // the content is a square, so that this works for both directions
+                    k.styled(FlexStyle::new().sizing(sizing!(size)), |k| {
+                        k.styled(FlexStyle::new().sizing(sizing!(fixed!(content))), |k| k)
+                    })
+                })
+            },
+        )
+    });
+    commands
+        .iter()
+        .skip(1)
+        .step_by(2) // skips the contents
+        .map(|command| match command {
+            RenderCommand::DrawRectangle { width, .. } if is_row => width,
+            RenderCommand::DrawRectangle { height, .. } => height,
+            _ => unreachable!(),
+        })
+        .collect()
+}
+
+const DIRECTIONS: [Direction; 2] = [Direction::LeftToRight, Direction::TopToBottom];
+
+/// Tests that growing elements end up with the same size when they have different contents.
+/// The biggest one used to take most of the space, if there were more than two.
+#[test]
+fn growing_with_different_contents() {
+    for direction in DIRECTIONS {
+        for (contents, expected) in [
+            (vec![20.0, 20.0, 40.0], vec![100.0; 3]),
+            (vec![40.0, 10.0, 20.0], vec![100.0; 3]),
+            (vec![0.0, 0.0, 0.0, 20.0, 50.0], vec![60.0; 5]),
+            // one is already bigger than the others can get
+            (vec![20.0, 200.0, 10.0], vec![50.0, 200.0, 50.0]),
+        ] {
+            let children = contents.iter().map(|content| (grow!(), *content));
+            assert_eq!(
+                distribute(direction, children),
+                expected,
+                "{direction:?} {contents:?}"
+            );
+        }
+    }
+}
+
+/// Tests growth factors together with different contents and limits.
+#[test]
+fn growing_with_factors_and_limits() {
+    for direction in DIRECTIONS {
+        // the first two become as big as the third one, then what's left is proportional
+        assert_eq!(
+            distribute(
+                direction,
+                [(grow!(1.0), 0.0), (grow!(3.0), 0.0), (grow!(1.0), 50.0)]
+            ),
+            [80.0, 140.0, 80.0],
+        );
+        // an element that can't grow anymore leaves the space to the others
+        assert_eq!(
+            distribute(
+                direction,
+                [
+                    (grow!(1.0, 0.0, 60.0), 0.0),
+                    (grow!(), 10.0),
+                    (grow!(), 0.0)
+                ]
+            ),
+            [60.0, 120.0, 120.0],
+        );
+        // a factor of zero doesn't take any space, and doesn't stop the others
+        assert_eq!(
+            distribute(direction, [(grow!(0.0), 0.0), (grow!(), 10.0)]),
+            [0.0, 300.0],
+        );
+    }
+}
+
+/// Tests that the biggest elements shrink until everything fits, sharing what's missing.
+#[test]
+fn shrinking_with_different_contents() {
+    for (contents, expected) in [
+        ([210.0, 210.0, 150.0], [100.0; 3]),
+        ([150.0, 50.0, 200.0], [125.0, 50.0, 125.0]),
+    ] {
+        assert_eq!(
+            distribute(
+                Direction::LeftToRight,
+                contents.map(|content| (fit!(), content))
+            ),
+            expected,
+            "{contents:?}"
+        );
+    }
+    // the minimum size is respected, the others have to shrink more
+    assert_eq!(
+        distribute(
+            Direction::LeftToRight,
+            [
+                (fit!(180.0, 1000.0), 200.0),
+                (fit!(), 200.0),
+                (fit!(), 100.0)
+            ]
+        ),
+        [180.0, 60.0, 60.0],
+    );
+}
+
+/// Tests the distribution of space with sizes that can't be represented exactly.
+/// Rounding errors used to be mistaken for limits, so some elements stopped growing too early.
+#[test]
+fn distribution_is_not_affected_by_rounding() {
+    for direction in DIRECTIONS {
+        for step in 1..470 {
+            let unit = step as Float * 0.0371;
+            let children = [3.0, 1.0, 2.0, 1.0, 5.0].map(|n| (grow!(), n * unit));
+            // when the biggest is already more than its share, the others split what's left
+            let biggest = (5.0 * unit).max(60.0);
+            let others = (300.0 - biggest) / 4.0;
+            let sizes = distribute(direction, children);
+            for (size, expected) in sizes.iter().zip([others, others, others, others, biggest]) {
+                assert!(
+                    (size - expected).abs() < 0.01,
+                    "{direction:?} {unit}: {sizes:?}"
+                );
+            }
+        }
+    }
+}

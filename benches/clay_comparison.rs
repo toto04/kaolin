@@ -9,7 +9,7 @@
 
 mod support;
 
-use ::kaolin::kaolin::Capacity;
+use ::kaolin::{kaolin::Capacity, utils::floats::Float};
 use std::{
     cell::Cell,
     hint::black_box,
@@ -46,7 +46,7 @@ fn time(mut f: impl FnMut()) -> f64 {
 }
 
 /// A measuring function which keeps track of how many bytes of text it was given.
-fn counting_measure() -> (Rc<Cell<usize>>, impl Fn(&str) -> (f32, f32) + 'static) {
+fn counting_measure() -> (Rc<Cell<usize>>, impl Fn(&str) -> (Float, Float) + 'static) {
     let count = Rc::new(Cell::new(0));
     let counter = count.clone();
     (count, move |text: &str| {

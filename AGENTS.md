@@ -14,7 +14,7 @@ cargo test --features embedded --tests          # also the embedded renderer
 cargo clippy --all-targets -- -D warnings
 cargo clippy --all-targets --features embedded -- -D warnings
 cargo fmt --all
-cargo check --lib --features embedded,float64
+cargo test --features embedded,float64 --tests  # also with f64
 cargo check --example raylib --features raylib  # slow the first time, compiles raylib with cmake
 cargo build --lib --features embedded --target thumbv7em-none-eabihf   # checks no_std
 cargo bench                                     # comparison with Clay, see docs/BENCHMARKS.md
@@ -46,11 +46,12 @@ Never use `--all-features`: `raylib` disables the `embedded` renderer, so that w
 - **No `unsafe`** in the library
 - Use `Float` instead of `f32`, or the `float64` feature will break
 - Text is borrowed for `'frame`. If you find yourself needing a copy, look at how `text_fmt` works
-- Loops that distribute space must always end, even when rounding makes the amount too small to change anything. `grow_width` and `grow_height` mark the node as not growable when this happens
+- Loops that distribute space must always end, even when rounding makes the amount too small to change anything. `grow_width`, `shrink_width` and `grow_height` mark the node as not growable (or shrinkable) when this happens
 
 ## Tests
 
 - Tests are integration tests in `tests/`, one file for each topic. Prefer adding to an existing one
+- Use `Float` in the measuring functions, tests also run with `float64`
 - Check the actual positions and sizes. Command iteration order is the drawing order, the first one is the outermost container
 - `draw` returns something that owns the frame, it needs to be stored before iterating:
   ```rust

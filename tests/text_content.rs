@@ -246,3 +246,50 @@ fn custom_element_with_multiple_commands() {
     assert_position!(commands.next(), (5.0, 27.0));
     assert!(commands.next().is_none());
 }
+
+/// A text wraps as soon as it's too wide, even by a single pixel or less.
+#[test]
+fn slightly_overflowing_text_wraps() {
+    // exactly 100 pixels
+    assert_eq!(
+        draw_in_width("abcd fghij", 100.0),
+        (20.0, owned([("abcd fghij", 0.0)]))
+    );
+    for width in [99.5, 99.0] {
+        assert_eq!(
+            draw_in_width("abcd fghij", width),
+            (40.0, owned([("abcd", 0.0), ("fghij", 20.0)])),
+            "in {width} pixels"
+        );
+    }
+}
+
+/// Containers that fit their content are always big enough for it, whatever the rounding errors.
+/// The width of the text used to be slightly bigger, which made it wrap.
+#[test]
+fn text_never_wraps_in_a_container_that_fits_it() {
+    for direction in [Direction::LeftToRight, Direction::TopToBottom] {
+        for step in 0..500 {
+            let character = 3.0 + step as Float * 0.0137;
+            let kaolin = Kaolin::new((800, 600), move |text: &str, _: &TextStyle<TestColor>| {
+                (text.len() as Float * character, 20.0)
+            });
+            for padding in 0..20 {
+                let style = FlexStyle::new()
+                    .sizing(sizing!(fit!()))
+                    .padding(Padding::all(padding as Float))
+                    .layout(Layout::new().direction(direction));
+                let commands = kaolin.draw::<()>(|k| {
+                    k.styled(style, |k| {
+                        k.styled(style, |k| k.text("Hello World", TextStyle::new()))
+                    })
+                });
+                assert_eq!(
+                    lines(&commands),
+                    [("Hello World", 2.0 * padding as Float)],
+                    "{character} pixels per character, {padding} of padding"
+                );
+            }
+        }
+    }
+}

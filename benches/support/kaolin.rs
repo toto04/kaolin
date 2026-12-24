@@ -17,7 +17,10 @@ use ::kaolin::{
 pub struct Rgb565(pub u16);
 impl KaolinColor for Rgb565 {}
 
-pub fn new(scenario: &Scenario, measure: impl Fn(&str) -> (f32, f32) + 'static) -> Kaolin<Rgb565> {
+pub fn new(
+    scenario: &Scenario,
+    measure: impl Fn(&str) -> (Float, Float) + 'static,
+) -> Kaolin<Rgb565> {
     let (width, height) = scenario.window;
     Kaolin::new((width.into(), height.into()), move |text, _| measure(text))
 }
@@ -70,7 +73,7 @@ fn sizing(size: Size) -> Sizing {
     }
 }
 
-pub fn commands(scenario: &Scenario, measure: fn(&str) -> (f32, f32)) -> Vec<Command> {
+pub fn commands(scenario: &Scenario, measure: fn(&str) -> (Float, Float)) -> Vec<Command> {
     let kaolin = new(scenario, measure);
     draw(&kaolin, scenario)
         .iter()
