@@ -1,10 +1,13 @@
 use kaolin::{
-    Kaolin, fixed, grow, sizing,
+    Kaolin,
+    commands::RenderCommand,
+    fixed, grow, sizing,
     style::{
         FlexStyle, TextStyle,
         layout::{Direction, Justification, Layout},
         padding::Padding,
     },
+    utils::floats::Float,
 };
 
 mod common;
@@ -87,7 +90,7 @@ fn gaps_with_space_between_justification() {
 }
 
 /// Tests gaps with space around justification.
-/// Ensures that SpaceAround correctly distributes space including the specified gap.
+/// Ensures that the gap is only a minimum, and it's not added to the space given by SpaceAround.
 #[test]
 fn gaps_with_space_around_justification() {
     let kaolin = Kaolin::new((600, 400), COLORS, measure_text);
@@ -110,9 +113,9 @@ fn gaps_with_space_around_justification() {
 
     assert_size!(commands.next(), (600.0, 400.0));
     // Total content width = 20px, available = 580px
-    // SpaceAround gap = 580/3 = 193.33..px (max of this and 20px gap)
-    assert_position!(commands.next(), (580.0 / 3.0, 0.0)); // A
-    assert_position!(commands.next(), (580.0 / 3.0 * 2.0 + 10.0, 0.0)); // B (145 + 10 + 145 + 145)
+    // SpaceAround gap = 580/2 = 290px (max of this and 20px gap), and half at the edges
+    assert_position!(commands.next(), (145.0, 0.0)); // A
+    assert_position!(commands.next(), (445.0, 0.0)); // B (145 + 10 + 290)
 }
 
 /// Tests large gaps that might affect layout significantly.
@@ -218,4 +221,108 @@ fn zero_gaps() {
     assert_size!(commands.next(), (800.0, 600.0));
     assert_position!(commands.next(), (0.0, 0.0)); // First text
     assert_position!(commands.next(), (80.0, 0.0)); // Second text (no gap)
+}
+
+/// Where children of the given sizes start, in a container of 200px with a gap between them.
+fn starts(
+    justification: Justification,
+    direction: Direction,
+    (before, after): (Float, Float),
+    gap: Float,
+    sizes: &[Float],
+) -> Vec<Float> {
+    let vertical = matches!(direction, Direction::TopToBottom);
+    // the other axis has a different padding, to be sure that they are not mixed up
+    let padding = if vertical {
+        Padding::new(3.0, 5.0, before, after)
+    } else {
+        Padding::new(before, after, 3.0, 5.0)
+    };
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
+    let commands = kaolin.draw::<()>(|k| {
+        k.styled(
+            FlexStyle::new()
+                .sizing(sizing!(fixed!(200.0)))
+                .padding(padding)
+                .layout(
+                    Layout::new()
+                        .direction(direction)
+                        .justification(justification)
+                        .gap(gap),
+                ),
+            |k| {
+                sizes.iter().fold(k, |k, size| {
+                    k.styled(FlexStyle::new().sizing(sizing!(fixed!(*size))), |k| k)
+                })
+            },
+        )
+    });
+    commands
+        .iter()
+        .skip(1)
+        .map(|command| match command {
+            RenderCommand::DrawRectangle { x, y, .. } => {
+                if vertical {
+                    y
+                } else {
+                    x
+                }
+            }
+            _ => unreachable!("there are only containers"),
+        })
+        .collect()
+}
+
+/// Tests how each justification distributes the space, in both directions.
+/// Verifies that padding is excluded, even when it's not the same on both sides.
+#[test]
+fn space_distribution_with_padding() {
+    use Justification::*;
+    for direction in [Direction::LeftToRight, Direction::TopToBottom] {
+        let starts = |justification, padding, sizes: &[Float]| {
+            starts(justification, direction, padding, 0.0, sizes)
+        };
+
+        // 120px left without padding
+        let sizes = [20.0, 40.0, 20.0];
+        assert_eq!(starts(SpaceBetween, (0.0, 0.0), &sizes), [0.0, 80.0, 180.0]);
+        assert_eq!(starts(SpaceAround, (0.0, 0.0), &sizes), [20.0, 80.0, 160.0]);
+        assert_eq!(starts(SpaceEvenly, (0.0, 0.0), &sizes), [30.0, 80.0, 150.0]);
+
+        // 60px left, from 10 to 150
+        let padding = (10.0, 50.0);
+        assert_eq!(starts(SpaceBetween, padding, &sizes), [10.0, 60.0, 130.0]);
+        assert_eq!(starts(SpaceAround, padding, &sizes), [20.0, 60.0, 120.0]);
+        assert_eq!(starts(SpaceEvenly, padding, &sizes), [25.0, 60.0, 115.0]);
+
+        // a single child is at the start, or in the middle
+        assert_eq!(starts(SpaceBetween, padding, &[40.0]), [10.0]);
+        assert_eq!(starts(SpaceAround, padding, &[40.0]), [60.0]);
+        assert_eq!(starts(SpaceEvenly, padding, &[40.0]), [60.0]);
+    }
+}
+
+/// Tests what happens when there isn't enough space for the gap at the edges, or at all.
+/// Children should stay inside of the container if they fit, and only overflow at the end.
+#[test]
+fn space_distribution_with_little_space() {
+    use Justification::*;
+    let starts = |justification, gap, sizes: &[Float]| {
+        starts(
+            justification,
+            Direction::LeftToRight,
+            (10.0, 10.0),
+            gap,
+            sizes,
+        )
+    };
+    for justification in [SpaceBetween, SpaceAround, SpaceEvenly] {
+        // 180px, there's only enough space for the gap between the children
+        assert_eq!(starts(justification, 20.0, &[80.0, 80.0]), [10.0, 110.0]);
+        // too big, even without a gap
+        assert_eq!(starts(justification, 20.0, &[120.0, 80.0]), [10.0, 150.0]);
+    }
+    // 40px left: the gap takes 30, and the edges share the rest
+    assert_eq!(starts(SpaceAround, 30.0, &[70.0, 70.0]), [15.0, 115.0]);
+    assert_eq!(starts(SpaceEvenly, 30.0, &[70.0, 70.0]), [15.0, 115.0]);
 }

@@ -194,7 +194,7 @@ let style = FlexStyle::new()
     .layout(
         Layout::new()
             .direction(Direction::LeftToRight) // or TopToBottom
-            .justification(Justification::Center) // same direction: Start, End, Center, SpaceBetween, SpaceAround
+            .justification(Justification::Center) // same direction: Start, End, Center, SpaceBetween, SpaceAround, SpaceEvenly
             .alignment(Alignment::End) // the other direction: Start, End, Center
             .gap(10.0), // minimum space between children
     )
@@ -211,7 +211,6 @@ Renderers may not support everything: at the moment corner radii are ignored by 
 
 - `Direction::RightToLeft` and `BottomToTop` are the same as `LeftToRight` and `TopToBottom`, the order isn't reversed yet
 - `Alignment::Stretch` is the same as `Start`, use `grow!()` on the children instead
-- `Justification::SpaceBetween` doesn't consider the padding of the container, use a `grow!()` spacer instead
 - Containers can shrink to be smaller than what they contain, set a minimum size to avoid it
 
 ## Custom renderers

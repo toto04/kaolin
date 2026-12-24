@@ -69,8 +69,12 @@ pub enum Justification {
     Center,
     /// Distributes the elements evenly, with the first element at the start and the last at the end.
     SpaceBetween,
-    /// Distributes the elements evenly, with equal space around them.
+    /// Distributes the elements evenly, with the same space on both sides of each one. This means
+    /// that the space at the edges is half of the one between two elements.
     SpaceAround,
+    /// Distributes the elements evenly, with the space at the edges being the same as the one
+    /// between two elements.
+    SpaceEvenly,
 }
 
 /// Layout properties for the flex container (a.k.a, where do we put its children?)
@@ -82,7 +86,8 @@ pub struct Layout {
     pub alignment: Alignment,
     /// The justification of child elements along the main axis.
     pub justification: Justification,
-    /// The gap between child elements.
+    /// The minimum gap between child elements. [`Justification`] can make it bigger, but it doesn't
+    /// add to it.
     pub gap: Float,
 }
 

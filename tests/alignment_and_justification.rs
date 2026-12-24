@@ -122,7 +122,7 @@ fn horizontal_center_alignment_center_justification() {
 }
 
 /// Tests space-around justification with multiple elements.
-/// Ensures equal spacing is distributed around all elements, including the edges.
+/// Ensures that each element has the same space on both sides, so the edges get half of it.
 #[test]
 fn horizontal_space_around_justification() {
     let kaolin = Kaolin::new((900, 600), COLORS, measure_text);
@@ -146,10 +146,10 @@ fn horizontal_space_around_justification() {
 
     assert_size!(commands.next(), (900.0, 600.0));
     // Total text width = 30px, available space = 870px
-    // SpaceAround divides by (n_gaps + 2) = 4, so gap = 217.5px
-    assert_position!(commands.next(), (217.5, 290.0)); // A
-    assert_position!(commands.next(), (445.0, 290.0)); // B (217.5 + 10 + 217.5)
-    assert_position!(commands.next(), (672.5, 290.0)); // C
+    // SpaceAround gives 870 / 3 = 290px to each element, 145px on each side
+    assert_position!(commands.next(), (145.0, 290.0)); // A
+    assert_position!(commands.next(), (445.0, 290.0)); // B (145 + 10 + 290)
+    assert_position!(commands.next(), (745.0, 290.0)); // C (445 + 10 + 290)
 }
 
 /// Tests different directions with complex alignment combinations.
