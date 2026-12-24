@@ -14,7 +14,7 @@ use common::*;
 /// Verifies that long text is correctly split across multiple lines when container width is limited.
 #[test]
 fn basic_text_wrapping() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(100.0), fit!())),
@@ -59,7 +59,7 @@ fn basic_text_wrapping() {
 /// Ensures that even single words are handled correctly when space is extremely limited.
 #[test]
 fn narrow_container_text_wrapping() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(25.0), fit!())), // Only 2.5 characters width
@@ -76,7 +76,7 @@ fn narrow_container_text_wrapping() {
 /// Verifies that padding reduces available text width and affects wrapping calculations.
 #[test]
 fn text_wrapping_with_padding() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -96,7 +96,7 @@ fn text_wrapping_with_padding() {
 /// Ensures that text wrapping works correctly when the container uses TopToBottom direction.
 #[test]
 fn text_wrapping_vertical_layout() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -121,7 +121,7 @@ fn text_wrapping_vertical_layout() {
 /// Verifies that each text element wraps independently within the shared container width.
 #[test]
 fn multiple_texts_wrapping() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -152,7 +152,7 @@ fn multiple_texts_wrapping() {
 /// Ensures that wrapping logic doesn't interfere with normal text that fits on one line.
 #[test]
 fn no_wrapping_needed() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(500.0), fit!())),
@@ -169,7 +169,7 @@ fn no_wrapping_needed() {
 /// Verifies that wrapped text lines are correctly aligned within their container.
 #[test]
 fn text_wrapping_with_alignment() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -189,7 +189,7 @@ fn text_wrapping_with_alignment() {
 /// Ensures that empty strings are handled gracefully in wrapping contexts.
 #[test]
 fn empty_text_wrapping() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(100.0), fit!())),

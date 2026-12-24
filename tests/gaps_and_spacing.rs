@@ -14,7 +14,7 @@ use common::*;
 /// Verifies that the gap property correctly spaces out child elements.
 #[test]
 fn basic_horizontal_gaps() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -37,7 +37,7 @@ fn basic_horizontal_gaps() {
 /// Ensures that gaps work correctly when elements are stacked vertically.
 #[test]
 fn vertical_gaps() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -62,7 +62,7 @@ fn vertical_gaps() {
 /// Verifies that SpaceBetween justification overrides gap when it results in larger spacing.
 #[test]
 fn gaps_with_space_between_justification() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -90,7 +90,7 @@ fn gaps_with_space_between_justification() {
 /// Ensures that SpaceAround correctly distributes space including the specified gap.
 #[test]
 fn gaps_with_space_around_justification() {
-    let kaolin = Kaolin::new((600, 400), measure_text);
+    let kaolin = Kaolin::new((600, 400), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -119,7 +119,7 @@ fn gaps_with_space_around_justification() {
 /// Verifies that very large gaps are handled correctly without breaking layout.
 #[test]
 fn large_gaps() {
-    let kaolin = Kaolin::new((500, 300), measure_text);
+    let kaolin = Kaolin::new((500, 300), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -142,7 +142,7 @@ fn large_gaps() {
 /// Ensures that gaps and padding work together correctly without interfering.
 #[test]
 fn gaps_with_padding() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -167,7 +167,7 @@ fn gaps_with_padding() {
 /// Verifies that gaps are correctly maintained when elements have different sizing behaviors.
 #[test]
 fn gaps_with_mixed_sizing() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -201,7 +201,7 @@ fn gaps_with_mixed_sizing() {
 /// Ensures that explicitly setting gap to 0 works correctly.
 #[test]
 fn zero_gaps() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()

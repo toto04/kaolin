@@ -5,10 +5,10 @@
 //! is responsible for calling them on each container, in the right order.
 
 use crate::{
+    commands::RectangleBorder,
     elements::{Node, children, children_mut},
     style::{
-        FlexStyle, KaolinColor,
-        border::Border,
+        DefaultColors, FlexStyle, KaolinColor,
         layout::{Alignment, Direction, Justification, Layout},
         padding::Padding,
     },
@@ -22,22 +22,23 @@ where
 {
     pub background_color: Color,
     pub corner_radius: Float,
-    pub border: Border<Color>,
+    pub border: RectangleBorder<Color>,
     layout: Layout,
     padding: Padding,
 }
 
-impl<Color> From<&FlexStyle<Color>> for FlexBox<Color>
+impl<Color> FlexBox<Color>
 where
     Color: KaolinColor,
 {
-    fn from(style: &FlexStyle<Color>) -> Self {
+    pub fn new(style: &FlexStyle<Color>, default_colors: &DefaultColors<Color>) -> Self {
         FlexBox {
-            background_color: style
-                .background_color
-                .unwrap_or(Color::default_background_color()),
+            background_color: style.background_color.unwrap_or(default_colors.background),
             corner_radius: style.corner_radius,
-            border: style.border,
+            border: RectangleBorder {
+                width: style.border.width,
+                color: style.border.color.unwrap_or(default_colors.foreground),
+            },
             layout: style.layout,
             padding: style.padding,
         }

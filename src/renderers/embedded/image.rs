@@ -6,10 +6,7 @@ use embedded_graphics::{
 use crate::{
     commands::RenderCommand,
     elements::KaolinElement,
-    style::{
-        KaolinColor,
-        sizing::{Sizing, SizingDimensions},
-    },
+    style::sizing::{Sizing, SizingDimensions},
     utils::floats::{Float, PositiveFinite},
 };
 
@@ -19,7 +16,7 @@ use crate::{
 /// See [`KaolinScope::with_element`](crate::kaolin::scope::KaolinScope::with_element) for more details.
 impl<'frame, Color, I> KaolinElement<Color, Image<'frame, I>> for Image<'frame, I>
 where
-    Color: PixelColor + Default + KaolinColor + From<<Color as PixelColor>::Raw>,
+    Color: PixelColor + 'static,
     I: ImageDrawable<Color = Color> + Clone,
 {
     fn get_sizing_dimensions(&self) -> (SizingDimensions, SizingDimensions) {

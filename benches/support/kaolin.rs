@@ -5,7 +5,7 @@ use ::kaolin::{
     fit, fixed, grow,
     kaolin::scope::KaolinScope,
     style::{
-        FlexStyle, KaolinColor, TextStyle,
+        DefaultColors, FlexStyle, TextStyle,
         layout::{Alignment, Direction, Justification, Layout},
         padding::Padding,
         sizing::{BoxSizing, Sizing},
@@ -13,16 +13,22 @@ use ::kaolin::{
 };
 
 /// Same size as the colors of most displays used with embedded devices
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rgb565(pub u16);
-impl KaolinColor for Rgb565 {}
+
+pub const COLORS: DefaultColors<Rgb565> = DefaultColors {
+    foreground: Rgb565(0xffff),
+    background: Rgb565(0),
+};
 
 pub fn new(
     scenario: &Scenario,
     measure: impl Fn(&str) -> (Float, Float) + 'static,
 ) -> Kaolin<Rgb565> {
     let (width, height) = scenario.window;
-    Kaolin::new((width.into(), height.into()), move |text, _| measure(text))
+    Kaolin::new((width.into(), height.into()), COLORS, move |text, _| {
+        measure(text)
+    })
 }
 
 pub fn draw<'a>(kaolin: &Kaolin<Rgb565>, scenario: &'a Scenario) -> RenderCommands<'a, Rgb565, ()> {

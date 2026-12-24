@@ -18,7 +18,7 @@ use common::*;
 /// Verifies that elements with higher growth factors receive proportionally more space.
 #[test]
 fn proportional_growth_factors() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing! { grow!(1.0) }), |k| k)
             .styled(FlexStyle::new().sizing(sizing! { grow!(3.0) }), |k| k)
@@ -43,7 +43,7 @@ fn proportional_growth_factors() {
 /// Ensures that fixed elements take their required space first, then remaining space is distributed to growable elements.
 #[test]
 fn mixed_fixed_and_growable_sizing() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing! { fixed!(200.0) }), |k| k)
             .styled(FlexStyle::new().sizing(sizing! { grow!(1.0) }), |k| k)
@@ -61,7 +61,7 @@ fn mixed_fixed_and_growable_sizing() {
 /// Verifies that elements respect their size limits even when growth factors would suggest otherwise.
 #[test]
 fn size_constraints_with_growth() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing! { grow!(1.0, 50.0, 150.0) }), // min 50, max 150
@@ -80,7 +80,7 @@ fn size_constraints_with_growth() {
 /// Ensures that fit sizing respects maximum width limits.
 #[test]
 fn fit_sizing_with_max_constraint() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing! { fit!(200.0) }), // max 200px
@@ -105,7 +105,7 @@ fn fit_sizing_with_max_constraint() {
 /// Verifies that containers automatically size to their content when using fit sizing.
 #[test]
 fn fit_sizing_adapts_to_content() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing! { fit!() }), |k| {
             k.text("Short", TextStyle::new()) // 50px wide
@@ -120,7 +120,7 @@ fn fit_sizing_adapts_to_content() {
 /// Ensures that height growth works correctly with different factors.
 #[test]
 fn vertical_growth_behavior() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -150,7 +150,7 @@ fn vertical_growth_behavior() {
 /// Verifies that growth calculations work correctly in nested flex layouts.
 #[test]
 fn nested_growth_behavior() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing! { grow!(1.0) }), |k| {
             k.styled(
@@ -173,7 +173,7 @@ fn nested_growth_behavior() {
 /// Ensures that padding is correctly subtracted from available space before growth calculations.
 #[test]
 fn growth_with_padding() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -206,7 +206,7 @@ fn growth_with_padding() {
 /// This test would verify shrinking but based on the source code, shrinking appears limited.
 #[test]
 fn basic_shrinking_scenario() {
-    let kaolin = Kaolin::new((300, 200), measure_text);
+    let kaolin = Kaolin::new((300, 200), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(300.0), fixed!(200.0))),
@@ -228,7 +228,7 @@ fn basic_shrinking_scenario() {
 /// A separator with a single pixel left used to disappear, but only in horizontal containers.
 #[test]
 fn growing_into_the_last_pixel() {
-    let kaolin = Kaolin::new((100, 100), measure_text);
+    let kaolin = Kaolin::new((100, 100), COLORS, measure_text);
     for direction in DIRECTIONS {
         for space in [1.0, 0.5] {
             let commands = kaolin.draw::<()>(|k| {
@@ -260,7 +260,7 @@ fn distribute(
     direction: Direction,
     children: impl IntoIterator<Item = (Sizing, Float)>,
 ) -> Vec<Float> {
-    let kaolin = Kaolin::new((300, 300), measure_text);
+    let kaolin = Kaolin::new((300, 300), COLORS, measure_text);
     let is_row = direction == Direction::LeftToRight;
     let commands = kaolin.draw::<()>(|k| {
         k.styled(

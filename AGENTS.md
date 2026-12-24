@@ -16,13 +16,14 @@ cargo clippy --all-targets --features embedded -- -D warnings
 cargo fmt --all
 cargo test --features embedded,float64 --tests  # also with f64
 cargo check --example raylib --features raylib  # slow the first time, compiles raylib with cmake
+cargo check --lib --features raylib,embedded    # the renderers can be enabled together
 cargo build --lib --features embedded --target thumbv7em-none-eabihf   # checks no_std
 cargo bench                                     # comparison with Clay, see docs/BENCHMARKS.md
 ```
 
 CI runs all of these except for the benchmarks, which are only compiled.
 
-Never use `--all-features`: `raylib` disables the `embedded` renderer, so that wouldn't be checked.
+Avoid `--all-features`: it enables `float64`, so the default `f32` wouldn't be checked.
 
 ## Map
 
@@ -64,7 +65,7 @@ Never use `--all-features`: `raylib` disables the `embedded` renderer, so that w
 ## Gotchas
 
 - Known limitations are [listed in the README](README.md#known-limitations). They are not regressions, but update the list if you fix one
-- With the `embedded` feature, `KaolinColor` is implemented for all the colors of `embedded-graphics`
+- `KaolinColor` is implemented for every `Copy + PartialEq + 'static` type, so that colors from other crates can be used. Don't add methods or bounds to it (e.g. `Default`): what Kaolin needs to know about colors is in `DefaultColors`
 - `README.md` is also the documentation of the crate: its code blocks are tests, and links must be absolute
 
 ## Documentation

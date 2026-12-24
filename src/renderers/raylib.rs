@@ -10,20 +10,10 @@ use crate::{
     commands::RenderCommand,
     kaolin::{Kaolin, scope::KaolinScope},
     renderers::KaolinRenderer,
-    style::{KaolinColor, TextStyle},
+    style::{DefaultColors, TextStyle},
     utils::floats::Float,
 };
 use raylib::{color::Color, prelude::*};
-
-impl KaolinColor for Color {
-    fn default_foreground_color() -> Self {
-        Color::BLACK
-    }
-
-    fn default_background_color() -> Self {
-        Color::WHITE
-    }
-}
 
 pub struct RaylibRenderer {
     kaolin: Kaolin<Color>,
@@ -50,9 +40,13 @@ impl RaylibRenderer {
             .build();
         let raylib = Rc::new(RefCell::new(raylib_handle));
         let weakref = Rc::downgrade(&raylib);
+        let default_colors = DefaultColors {
+            foreground: Color::BLACK,
+            background: Color::WHITE,
+        };
 
         RaylibRenderer {
-            kaolin: Kaolin::new((width, height), move |text, config| {
+            kaolin: Kaolin::new((width, height), default_colors, move |text, config| {
                 RaylibRenderer::measure_text(weakref.clone(), text, config)
             }),
             thread,

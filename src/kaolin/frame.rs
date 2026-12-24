@@ -6,10 +6,11 @@ use core::{cell::RefCell, fmt::Write};
 use crate::{
     elements::{
         KaolinElement, Node, NodeKind,
+        flexbox::FlexBox,
         text::{self, Content, Line, TextElement},
     },
     style::{
-        FlexStyle, KaolinColor, TextStyle,
+        DefaultColors, FlexStyle, KaolinColor, TextStyle,
         sizing::{PreferredSize, SizingDimensions},
     },
     utils::floats::{Float, PositiveFinite},
@@ -42,19 +43,21 @@ struct Storage<Color: KaolinColor> {
 /// What is shared between a [`Kaolin`](crate::Kaolin) instance and its frames.
 pub(crate) struct Shared<Color: KaolinColor, Measure: ?Sized = MeasureTextFn<Color>> {
     storage: RefCell<Storage<Color>>,
+    default_colors: DefaultColors<Color>,
     measure_text: Measure,
 }
 
 pub(crate) type MeasureTextFn<Color> = dyn Fn(&str, &TextStyle<Color>) -> (Float, Float);
 
 impl<Color: KaolinColor, Measure> Shared<Color, Measure> {
-    pub fn new(measure_text: Measure) -> Self {
+    pub fn new(default_colors: DefaultColors<Color>, measure_text: Measure) -> Self {
         Shared {
             storage: RefCell::new(Storage {
                 nodes: Vec::new(),
                 lines: Vec::new(),
                 text: String::new(),
             }),
+            default_colors,
             measure_text,
         }
     }
@@ -144,11 +147,15 @@ where
         }
     }
 
+    pub fn default_colors(&self) -> &DefaultColors<Color> {
+        &self.shared.default_colors
+    }
+
     /// Adds a container. All the nodes added before the matching [`Self::close_flex`] are its
     /// descendants. Returns the index of the new node.
     pub fn open_flex(&mut self, style: &FlexStyle<Color>) -> usize {
         self.nodes.push(Node::new(
-            NodeKind::Flex(style.into()),
+            NodeKind::Flex(FlexBox::new(style, self.default_colors())),
             (style.sizing.width.into(), style.sizing.height.into()),
         ));
         self.nodes.len() - 1

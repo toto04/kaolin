@@ -1,4 +1,4 @@
-#![cfg(all(feature = "embedded", not(feature = "raylib")))]
+#![cfg(feature = "embedded")]
 
 use embedded_graphics::{
     image::{Image, ImageRawBE},
@@ -11,13 +11,14 @@ use kaolin::{
     fixed,
     renderers::{KaolinRenderer, embedded::EmbeddedRenderer},
     sizing,
-    style::{FlexStyle, TextStyle, padding::Padding},
+    style::{DefaultColors, FlexStyle, TextStyle, padding::Padding},
 };
 use u8g2_fonts::{FontRenderer, fonts};
 
 const FONTS: [FontRenderer; 1] = [FontRenderer::new::<fonts::u8g2_font_4x6_tf>()];
 
 /// Containers, text (borrowed and formatted) and images all end up on the display, in the right place.
+/// Nothing sets a color, so this also checks that the default ones are used.
 #[test]
 fn draws_on_a_display() {
     let raw = ImageRawBE::new(&[0b1000_0001; 8], 8);
@@ -26,12 +27,14 @@ fn draws_on_a_display() {
 
     let mut display = MockDisplay::<BinaryColor>::new();
     display.set_allow_overdraw(true);
-    let renderer = EmbeddedRenderer::new(&FONTS, display.bounding_box());
+    let colors = DefaultColors {
+        foreground: BinaryColor::On,
+        background: BinaryColor::Off,
+    };
+    let renderer = EmbeddedRenderer::new(&FONTS, display.bounding_box(), colors);
     renderer.onto(&mut display).draw(|k| {
         k.styled(
             FlexStyle::new()
-                .background_color(BinaryColor::Off)
-                .color(BinaryColor::On)
                 .padding(Padding::all(2.0))
                 .sizing(sizing!(fixed!(60.0), fixed!(20.0))),
             |k| {

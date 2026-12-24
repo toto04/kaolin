@@ -4,12 +4,16 @@
 
 use core::convert::Infallible;
 
-use crate::{
-    elements::NodeKind,
-    kaolin::frame::Frame,
-    style::{KaolinColor, border::Border},
-    utils::floats::Float,
-};
+use crate::{elements::NodeKind, kaolin::frame::Frame, style::KaolinColor, utils::floats::Float};
+
+/// The border of a rectangle, there's nothing to draw if the width is zero.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RectangleBorder<Color> {
+    /// The width of the border.
+    pub width: Float,
+    /// The color of the border.
+    pub color: Color,
+}
 
 /// A single rendering command.
 #[derive(Debug, Clone, Copy)]
@@ -32,7 +36,7 @@ where
         /// The corner radius of the rectangle.
         corner_radius: Float,
         /// The border settings of the rectangle (width, color).
-        border: Border<Color>,
+        border: RectangleBorder<Color>,
     },
     /// Draws text on the screen.
     ///
@@ -264,7 +268,7 @@ where
                             color: element
                                 .style
                                 .color
-                                .unwrap_or(Color::default_foreground_color()),
+                                .unwrap_or(frame.default_colors().foreground),
                         });
                     }
                 }

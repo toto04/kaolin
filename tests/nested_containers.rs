@@ -14,7 +14,7 @@ use common::*;
 /// Ensures that child containers are rendered correctly within their parent containers.
 #[test]
 fn basic_nested_containers() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(800.0), fixed!(600.0))),
@@ -49,7 +49,7 @@ fn basic_nested_containers() {
 /// Verifies that complex nested structures maintain correct positioning and sizing.
 #[test]
 fn multi_level_nesting_different_directions() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -106,7 +106,7 @@ fn multi_level_nesting_different_directions() {
 /// Ensures that nested growing elements correctly distribute available space.
 #[test]
 fn nested_containers_with_growth() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing!(grow!(1.0))), |k| {
             k.styled(FlexStyle::new().sizing(sizing!(grow!(1.0), fit!())), |k| {
@@ -135,7 +135,7 @@ fn nested_containers_with_growth() {
 /// Verifies that alignment properties are correctly applied in nested contexts.
 #[test]
 fn nested_containers_different_alignments() {
-    let kaolin = Kaolin::new((600, 400), measure_text);
+    let kaolin = Kaolin::new((600, 400), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -176,7 +176,7 @@ fn nested_containers_different_alignments() {
 /// Ensures that padding cascades correctly through nested structures.
 #[test]
 fn nested_containers_with_padding() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -209,7 +209,7 @@ fn nested_containers_with_padding() {
 /// Verifies that very deep nesting doesn't break layout calculations.
 #[test]
 fn deeply_nested_containers() {
-    let kaolin = Kaolin::new((400, 300), measure_text);
+    let kaolin = Kaolin::new((400, 300), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(400.0), fixed!(300.0))),
@@ -244,7 +244,7 @@ fn deeply_nested_containers() {
 /// Ensures that fit sizing works correctly within nested contexts.
 #[test]
 fn nested_fit_and_fixed_sizing() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(800.0), fixed!(600.0))),
