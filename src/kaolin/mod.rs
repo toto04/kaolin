@@ -23,7 +23,7 @@ use alloc::rc::Rc;
 
 use crate::{
     commands::RenderCommands,
-    style::{FlexStyle, KaolinColor, TextStyle},
+    style::{DefaultColors, FlexStyle, KaolinColor, TextStyle},
     utils::floats::Float,
 };
 
@@ -39,14 +39,12 @@ use scope::KaolinScope;
 /// This is usually created and owned by a [renderer](crate::renderers).
 ///
 /// ```
-/// use kaolin::{Kaolin, commands::RenderCommand, style::{KaolinColor, TextStyle}, utils::floats::Float};
+/// use kaolin::{Kaolin, commands::RenderCommand, style::{DefaultColors, TextStyle}, utils::floats::Float};
 ///
-/// #[derive(Debug, Default, Clone, Copy, PartialEq)]
-/// struct Mono(bool);
-/// impl KaolinColor for Mono {}
-///
+/// // the color can be of any type, on a monochrome display `bool` is enough
+/// let colors = DefaultColors { foreground: true, background: false };
 /// // a monospaced font, 6x10 pixels
-/// let kaolin = Kaolin::new((128, 64), |text: &str, _: &TextStyle<Mono>| {
+/// let kaolin = Kaolin::new((128, 64), colors, |text: &str, _: &TextStyle<bool>| {
 ///     (text.len() as Float * 6.0, 10.0)
 /// });
 ///
@@ -75,18 +73,22 @@ impl<Color> Kaolin<Color>
 where
     Color: KaolinColor,
 {
-    /// Creates a new instance of Kaolin with the specified window dimensions and text measurement function.
+    /// Creates a new instance of Kaolin with the specified window dimensions, default colors, and
+    /// text measurement function.
+    ///
+    /// Any type can be a [color](KaolinColor), as long as the renderer understands it.
     ///
     /// The function should return the `(width, height)` of a single line of text.
     pub fn new(
         window_dimensions: (i32, i32),
+        default_colors: DefaultColors<Color>,
         measure_text: impl Fn(&str, &TextStyle<Color>) -> (Float, Float) + 'static,
     ) -> Self {
         let (width, height) = window_dimensions;
         Kaolin {
             width: width as Float,
             height: height as Float,
-            shared: Rc::new(Shared::new(measure_text)),
+            shared: Rc::new(Shared::new(default_colors, measure_text)),
         }
     }
 
@@ -123,11 +125,9 @@ where
     /// the start of the program, so that there's only one allocation of the right size.
     ///
     /// ```
-    /// # use kaolin::{Kaolin, kaolin::Capacity, style::{KaolinColor, TextStyle}};
-    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
-    /// # struct Mono(bool);
-    /// # impl KaolinColor for Mono {}
-    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// # use kaolin::{Kaolin, kaolin::Capacity, style::{DefaultColors, TextStyle}};
+    /// # let colors = DefaultColors { foreground: true, background: false };
+    /// # let kaolin = Kaolin::new((128, 64), colors, |_: &str, _: &TextStyle<bool>| (0.0, 0.0));
     /// kaolin.reserve(Capacity { nodes: 32, lines: 8, text_bytes: 64 });
     /// assert_eq!(kaolin.capacity(), Capacity { nodes: 32, lines: 8, text_bytes: 64 });
     /// ```

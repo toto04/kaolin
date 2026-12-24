@@ -15,24 +15,29 @@ use crate::style::padding::Padding;
 use crate::style::sizing::BoxSizing;
 use crate::utils::floats::Float;
 
-/// Trait for defining colors in the Kaolin UI framework.
-/// This color should be tied to the renderer.
-pub trait KaolinColor: Default + Copy + PartialEq + 'static {
-    /// default color for things like text and borders.
-    fn default_foreground_color() -> Self {
-        Self::default()
-    }
-    /// default color for background for flex containers.
-    fn default_background_color() -> Self {
-        Self::default()
-    }
+/// What can be used as a color: any type that is `Copy + PartialEq + 'static`.
+///
+/// This is implemented automatically, so colors defined by other crates can be used directly.
+/// It's only useful as a shorter bound for functions that work with any color.
+pub trait KaolinColor: Copy + PartialEq + 'static {}
+
+impl<Color: Copy + PartialEq + 'static> KaolinColor for Color {}
+
+/// The colors to use where the styles don't set any. Needed to create a [`Kaolin`](crate::Kaolin)
+/// instance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DefaultColors<Color> {
+    /// The color of borders, and of text that doesn't inherit a color from its containers.
+    pub foreground: Color,
+    /// The background color of containers.
+    pub background: Color,
 }
 
 /// Style for a flex container
 #[derive(Clone, Copy, Setters)]
 pub struct FlexStyle<Color>
 where
-    Color: Default + Copy + PartialEq + KaolinColor,
+    Color: KaolinColor,
 {
     /// Set the text color to be inherited by default by all child elements.
     /// Custom elements receive it when they are [rendered](crate::elements::KaolinElement::render).
@@ -55,7 +60,7 @@ where
 
 impl<Color> Default for FlexStyle<Color>
 where
-    Color: Default + Copy + PartialEq + KaolinColor,
+    Color: KaolinColor,
 {
     fn default() -> Self {
         FlexStyle {
@@ -72,7 +77,7 @@ where
 
 impl<Color> FlexStyle<Color>
 where
-    Color: Default + Copy + PartialEq + KaolinColor,
+    Color: KaolinColor,
 {
     /// alias for `FlexStyle::default()`
     pub fn new() -> Self {
@@ -98,7 +103,7 @@ where
 #[derive(Debug, Clone, Copy, PartialEq, Setters)]
 pub struct TextStyle<Color>
 where
-    Color: Default + Copy + PartialEq + KaolinColor,
+    Color: KaolinColor,
 {
     /// The ID of the font to use for the text element. Intepretation depends on the renderer.
     pub font_id: u32,
@@ -111,7 +116,7 @@ where
 
 impl<Color> Default for TextStyle<Color>
 where
-    Color: Default + Copy + PartialEq + KaolinColor,
+    Color: KaolinColor,
 {
     fn default() -> Self {
         TextStyle {
@@ -124,7 +129,7 @@ where
 
 impl<Color> TextStyle<Color>
 where
-    Color: Default + Copy + PartialEq + KaolinColor,
+    Color: KaolinColor,
 {
     /// alias for `TextStyle::default()`
     pub fn new() -> Self {

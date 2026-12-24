@@ -19,18 +19,14 @@ use crate::{
 /// ```
 /// use kaolin::{
 ///     Kaolin, commands::RenderCommand, elements::KaolinElement, fixed,
-///     style::{KaolinColor, TextStyle, sizing::SizingDimensions},
+///     style::{DefaultColors, TextStyle, sizing::SizingDimensions},
 ///     utils::floats::Float,
 /// };
-///
-/// #[derive(Debug, Default, Clone, Copy, PartialEq)]
-/// struct Mono(bool);
-/// impl KaolinColor for Mono {}
 ///
 /// /// A gauge, which the renderer will draw knowing only the percentage
 /// struct Gauge { percent: u8 }
 ///
-/// impl KaolinElement<Mono, u8> for Gauge {
+/// impl KaolinElement<bool, u8> for Gauge {
 ///     fn get_sizing_dimensions(&self) -> (SizingDimensions, SizingDimensions) {
 ///         (fixed!(50.0).into(), fixed!(10.0).into())
 ///     }
@@ -40,13 +36,14 @@ use crate::{
 ///         (x, y): (Float, Float),
 ///         (width, height): (Float, Float),
 ///         _index: usize,
-///         _inherited_color: Mono,
-///     ) -> RenderCommand<'_, Mono, u8> {
+///         _inherited_color: bool,
+///     ) -> RenderCommand<'_, bool, u8> {
 ///         RenderCommand::Custom { x, y, width, height, data: self.percent }
 ///     }
 /// }
 ///
-/// let kaolin = Kaolin::new((128, 64), |text: &str, _: &TextStyle<Mono>| {
+/// let colors = DefaultColors { foreground: true, background: false };
+/// let kaolin = Kaolin::new((128, 64), colors, |text: &str, _: &TextStyle<bool>| {
 ///     (text.len() as Float * 6.0, 10.0)
 /// });
 /// let gauge = Gauge { percent: 42 };

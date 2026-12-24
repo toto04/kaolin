@@ -29,8 +29,8 @@ where
     /// Creates the root scope, this is where the layout tree begins.
     pub(super) fn new(frame: Frame<'frame, Color, CustomData>) -> Self {
         KaolinScope {
+            color: frame.default_colors().foreground,
             frame,
-            color: Color::default_foreground_color(),
         }
     }
 
@@ -50,11 +50,9 @@ where
     ///
     /// Example:
     /// ```
-    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
-    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
-    /// # struct Mono(bool);
-    /// # impl KaolinColor for Mono {}
-    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// # use kaolin::{Kaolin, style::{DefaultColors, FlexStyle, TextStyle}};
+    /// # let colors = DefaultColors { foreground: true, background: false };
+    /// # let kaolin = Kaolin::new((128, 64), colors, |_: &str, _: &TextStyle<bool>| (0.0, 0.0));
     /// let commands = kaolin.draw::<()>(|k| {
     ///     k.styled(FlexStyle::new(), |k| {
     ///         k.text("Hello, world!", TextStyle::new()) // inside the new child
@@ -109,11 +107,9 @@ where
     /// makes sense while drawing (e.g. inside of a loop) see [`Self::text_fmt`].
     ///
     /// ```
-    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
-    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
-    /// # struct Mono(bool);
-    /// # impl KaolinColor for Mono {}
-    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// # use kaolin::{Kaolin, style::{DefaultColors, FlexStyle, TextStyle}};
+    /// # let colors = DefaultColors { foreground: true, background: false };
+    /// # let kaolin = Kaolin::new((128, 64), colors, |_: &str, _: &TextStyle<bool>| (0.0, 0.0));
     /// let name = String::from("Kaolin");
     /// let commands = kaolin.draw::<()>(|k| {
     ///     k.text("Hello, ", TextStyle::new())
@@ -124,11 +120,9 @@ where
     /// Trying to borrow something that is created while drawing is an error:
     ///
     /// ```compile_fail,E0515
-    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
-    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
-    /// # struct Mono(bool);
-    /// # impl KaolinColor for Mono {}
-    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// # use kaolin::{Kaolin, style::{DefaultColors, FlexStyle, TextStyle}};
+    /// # let colors = DefaultColors { foreground: true, background: false };
+    /// # let kaolin = Kaolin::new((128, 64), colors, |_: &str, _: &TextStyle<bool>| (0.0, 0.0));
     /// let commands = kaolin.draw::<()>(|k| k.text(&format!("{}%", 42), TextStyle::new()));
     /// ```
     pub fn text(mut self, content: &'frame str, style: TextStyle<Color>) -> Self {
@@ -143,11 +137,9 @@ where
     /// buffer which is reused by each frame, without creating a temporary `String`.
     ///
     /// ```
-    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
-    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
-    /// # struct Mono(bool);
-    /// # impl KaolinColor for Mono {}
-    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// # use kaolin::{Kaolin, style::{DefaultColors, FlexStyle, TextStyle}};
+    /// # let colors = DefaultColors { foreground: true, background: false };
+    /// # let kaolin = Kaolin::new((128, 64), colors, |_: &str, _: &TextStyle<bool>| (0.0, 0.0));
     /// let commands = kaolin.draw::<()>(|k| {
     ///     (1..=3).fold(k, |k, i| {
     ///         k.text_fmt(format_args!("Item {i}"), TextStyle::new())

@@ -10,7 +10,7 @@ use common::*;
 /// Verifies that border width and color are correctly applied to container rendering commands.
 #[test]
 fn basic_border_rendering() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -35,7 +35,7 @@ fn basic_border_rendering() {
 /// Ensures that corner radius values are correctly passed to rendering commands.
 #[test]
 fn corner_radius_rendering() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -59,7 +59,7 @@ fn corner_radius_rendering() {
 /// Verifies that background colors are correctly applied to container rendering.
 #[test]
 fn background_color_rendering() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -83,7 +83,7 @@ fn background_color_rendering() {
 /// Ensures that border, corner radius, and background color work together correctly.
 #[test]
 fn combined_styling_properties() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -121,7 +121,7 @@ fn combined_styling_properties() {
 /// Verifies that padding correctly offsets content when combined with other styling.
 #[test]
 fn padding_with_styling() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -141,7 +141,7 @@ fn padding_with_styling() {
 /// Ensures that individual padding values are correctly applied.
 #[test]
 fn asymmetric_padding() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -160,7 +160,7 @@ fn asymmetric_padding() {
 /// Verifies that padding works correctly with TopToBottom layout direction.
 #[test]
 fn padding_with_vertical_layout() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -184,7 +184,7 @@ fn padding_with_vertical_layout() {
 /// Verifies that styling properties don't interfere with color inheritance.
 #[test]
 fn styling_with_color_inheritance() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()

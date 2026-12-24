@@ -27,6 +27,5 @@ where
 #[cfg(feature = "raylib")]
 pub mod raylib;
 
-#[cfg(not(feature = "raylib"))]
 #[cfg(feature = "embedded")]
 pub mod embedded;

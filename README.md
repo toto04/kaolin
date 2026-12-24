@@ -28,7 +28,7 @@ kaolin = { version = "0.2", features = ["embedded"] }
 | Feature | What it does |
 |---|---|
 | `embedded` | Renderer for any `embedded-graphics` display, with `u8g2` fonts |
-| `raylib` | Renderer for desktop windows. If enabled together with `embedded`, only this one is available |
+| `raylib` | Renderer for desktop windows |
 | `float64` | Uses `f64` instead of `f32` for all the calculations |
 
 Kaolin works on stable Rust, and needs an allocator (`alloc`).
@@ -40,37 +40,38 @@ There are two complete examples: `cargo run --example embedded --features embedd
 With one of the included renderers, all you need to do is to describe the layout:
 
 ```rust,ignore
-let renderer = EmbeddedRenderer::new(&FONTS, display.bounding_box());
+let colors = DefaultColors { foreground: BinaryColor::On, background: BinaryColor::Off };
+let renderer = EmbeddedRenderer::new(&FONTS, display.bounding_box(), colors);
 
 renderer.onto(&mut display).draw(|k| {
     k.styled(
         FlexStyle::new()
-            .background_color(BinaryColor::Off)
             .layout(Layout::new().alignment(Alignment::Center).gap(4.0))
             .sizing(sizing!(grow!())),
         |k| {
-            k.text("Hello, World!", TextStyle::new().font_id(1).color(BinaryColor::On))
+            k.text("Hello, World!", TextStyle::new().font_id(1))
                 .with_element(&image)
         },
     )
 });
 ```
 
-Under the hood renderers use the `Kaolin` struct, which only needs to know how big the window is and how to measure text. This is a complete program, that prints what should be drawn:
+Under the hood renderers use the `Kaolin` struct, which only needs to know how big the window is, which colors to use by default, and how to measure text. This is a complete program, that prints what should be drawn:
 
 ```rust
 use kaolin::{
     Kaolin, fit, fixed, grow, sizing,
     commands::RenderCommand,
-    style::{FlexStyle, KaolinColor, TextStyle, layout::{Direction, Layout}, padding::Padding},
+    style::{DefaultColors, FlexStyle, TextStyle, layout::{Direction, Layout}, padding::Padding},
     utils::floats::Float,
 };
 
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
+// colors can be of any type, usually it's the one of the graphics library you're using
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Rgb(u8, u8, u8);
-impl KaolinColor for Rgb {}
 
-let kaolin = Kaolin::new((320, 240), |text: &str, style: &TextStyle<Rgb>| {
+let colors = DefaultColors { foreground: Rgb(255, 255, 255), background: Rgb(0, 0, 0) };
+let kaolin = Kaolin::new((320, 240), colors, |text: &str, style: &TextStyle<Rgb>| {
     (text.len() as Float * style.font_size / 2.0, style.font_size)
 });
 
@@ -86,7 +87,7 @@ let commands = kaolin.draw::<()>(|k| {
                     .background_color(Rgb(0, 0, 80))
                     .padding(Padding::all(8.0))
                     .sizing(sizing!(grow!(), fit!())),
-                |k| k.text("Header", TextStyle::new().color(Rgb(255, 255, 255))),
+                |k| k.text("Header", TextStyle::new().color(Rgb(255, 200, 0))),
             )
             // and two columns that share the space that's left
             .styled(FlexStyle::new().sizing(sizing!(grow!())), |k| {
@@ -129,11 +130,9 @@ Inside of `draw` you are given a scope (`k`), whose methods add an element and r
 To add a variable number of elements, use `fold`. To add something only sometimes, use `if`:
 
 ```rust
-# use kaolin::{Kaolin, style::{KaolinColor, TextStyle}};
-# #[derive(Debug, Default, Clone, Copy, PartialEq)]
-# struct Rgb(u8, u8, u8);
-# impl KaolinColor for Rgb {}
-# let kaolin = Kaolin::new((320, 240), |_: &str, _: &TextStyle<Rgb>| (0.0, 0.0));
+# use kaolin::{Kaolin, style::{DefaultColors, TextStyle}};
+# let colors = DefaultColors { foreground: true, background: false };
+# let kaolin = Kaolin::new((320, 240), colors, |_: &str, _: &TextStyle<bool>| (0.0, 0.0));
 let names = vec![String::from("Ada"), String::from("Grace")];
 let commands = kaolin.draw::<()>(|k| {
     let k = names.iter().enumerate().fold(k, |k, (i, name)| {
@@ -156,11 +155,9 @@ Text is never copied: `k.text` keeps a reference to your string, and each line i
 For text that you only need to show, like the value of a sensor, `k.text_fmt` is easier to use and doesn't need a temporary `String` either.
 
 ```rust
-# use kaolin::{Kaolin, style::{KaolinColor, TextStyle}};
-# #[derive(Debug, Default, Clone, Copy, PartialEq)]
-# struct Rgb(u8, u8, u8);
-# impl KaolinColor for Rgb {}
-# let kaolin = Kaolin::new((320, 240), |_: &str, _: &TextStyle<Rgb>| (0.0, 0.0));
+# use kaolin::{Kaolin, style::{DefaultColors, TextStyle}};
+# let colors = DefaultColors { foreground: true, background: false };
+# let kaolin = Kaolin::new((320, 240), colors, |_: &str, _: &TextStyle<bool>| (0.0, 0.0));
 let (room, temperature) = (String::from("Kitchen"), 21.54);
 kaolin.draw::<()>(|k| {
     k.text("Room: ", TextStyle::new())
@@ -190,10 +187,9 @@ When there's not enough space the widest elements are the first to shrink, and t
 How a container places its children:
 
 ```rust
-# use kaolin::style::{FlexStyle, KaolinColor, border::Border, layout::*, padding::Padding};
-# #[derive(Debug, Default, Clone, Copy, PartialEq)]
+# use kaolin::style::{FlexStyle, border::Border, layout::*, padding::Padding};
+# #[derive(Clone, Copy, PartialEq)]
 # struct Rgb(u8, u8, u8);
-# impl KaolinColor for Rgb {}
 let style = FlexStyle::new()
     .layout(
         Layout::new()
@@ -220,7 +216,7 @@ Renderers may not support everything: at the moment corner radii are ignored by 
 
 ## Custom renderers
 
-Implement `KaolinRenderer`, or just use the `Kaolin` struct like in the example above. Rendering means iterating over the commands, in order. `src/renderers/embedded` is a good starting point.
+Implement `KaolinRenderer`, or just use the `Kaolin` struct like in the example above. Rendering means iterating over the commands, in order. Any `Copy + PartialEq + 'static` type can be a color, so you can directly use the one of your graphics library. `src/renderers/embedded` is a good starting point.
 
 ## Custom elements
 
@@ -234,11 +230,9 @@ The buffers grow when needed, which temporarily takes more memory than necessary
 
 ```rust
 use kaolin::kaolin::Capacity;
-# use kaolin::{Kaolin, style::{KaolinColor, TextStyle}};
-# #[derive(Debug, Default, Clone, Copy, PartialEq)]
-# struct Rgb(u8, u8, u8);
-# impl KaolinColor for Rgb {}
-# let kaolin = Kaolin::new((320, 240), |_: &str, _: &TextStyle<Rgb>| (0.0, 0.0));
+# use kaolin::{Kaolin, style::{DefaultColors, TextStyle}};
+# let colors = DefaultColors { foreground: true, background: false };
+# let kaolin = Kaolin::new((320, 240), colors, |_: &str, _: &TextStyle<bool>| (0.0, 0.0));
 
 // with the embedded renderer, `renderer.kaolin().reserve(...)`
 kaolin.reserve(Capacity {

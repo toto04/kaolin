@@ -2,7 +2,7 @@ use kaolin::{
     Kaolin,
     commands::RenderCommand,
     fixed, sizing,
-    style::{FlexStyle, TextStyle, border::Border},
+    style::{FlexStyle, TextStyle},
 };
 
 mod common;
@@ -12,7 +12,7 @@ use common::*;
 /// Verifies basic text rendering with correct positioning and styling.
 #[test]
 fn render_text_element() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| k.text("Hello, Kaolin!", TextStyle::new()));
 
     assert_eq!(
@@ -32,7 +32,7 @@ fn render_text_element() {
 /// Ensures that containers generate proper rectangle commands even when empty.
 #[test]
 fn render_empty_flex_container() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(800.0), fixed!(600.0))),
@@ -49,7 +49,7 @@ fn render_empty_flex_container() {
             width: 800.0,
             height: 600.0,
             corner_radius: 0.0,
-            border: Border::default(),
+            border: NO_BORDER,
         },]
     );
 }
@@ -58,7 +58,7 @@ fn render_empty_flex_container() {
 /// Verifies that font_id and font_size are properly applied to text elements.
 #[test]
 fn render_text_with_custom_font() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands =
         kaolin.draw::<()>(|k| k.text("Custom Font", TextStyle::new().font_id(5).font_size(24.0)));
 
@@ -79,7 +79,7 @@ fn render_text_with_custom_font() {
 /// Ensures that both container and content are rendered in the correct order.
 #[test]
 fn render_container_with_text() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(200.0), fixed!(100.0))),
@@ -97,7 +97,7 @@ fn render_container_with_text() {
                 width: 200.0,
                 height: 100.0,
                 corner_radius: 0.0,
-                border: Border::default(),
+                border: NO_BORDER,
             },
             RenderCommand::DrawText {
                 text: "Inside",
@@ -115,7 +115,7 @@ fn render_container_with_text() {
 /// Verifies that elements are rendered in the order they are added to the layout.
 #[test]
 fn render_multiple_text_elements() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.text("First", TextStyle::new())
             .text("Second", TextStyle::new())
@@ -157,7 +157,7 @@ fn render_multiple_text_elements() {
 /// Verifies that containers automatically size themselves to their content when no explicit size is given.
 #[test]
 fn render_fit_to_content_container() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new(), |k| {
             k.text("Auto Size", TextStyle::new()) // 90px wide, 20px tall
@@ -174,7 +174,7 @@ fn render_fit_to_content_container() {
                 width: 90.0,  // Fits text width
                 height: 20.0, // Fits text height
                 corner_radius: 0.0,
-                border: Border::default(),
+                border: NO_BORDER,
             },
             RenderCommand::DrawText {
                 text: "Auto Size",

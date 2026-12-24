@@ -21,7 +21,7 @@ fn main() {
         BinaryColorTheme, OutputSettingsBuilder, SimulatorDisplay, Window,
     };
     use kaolin::renderers::embedded::EmbeddedRenderer;
-    use kaolin::style::layout::Direction;
+    use kaolin::style::{DefaultColors, layout::Direction};
     use u8g2_fonts::{FontRenderer, fonts};
 
     const FONTS: [FontRenderer; 2] = [
@@ -38,11 +38,14 @@ fn main() {
     let image = Image::new(&raw, (0, 0).into());
 
     let mut display = SimulatorDisplay::<BinaryColor>::new(Size::new(128, 64));
-    let renderer = EmbeddedRenderer::new(&FONTS, display.bounding_box());
+    let colors = DefaultColors {
+        foreground: BinaryColor::On,
+        background: BinaryColor::Off,
+    };
+    let renderer = EmbeddedRenderer::new(&FONTS, display.bounding_box(), colors);
     renderer.onto(&mut display).draw(|k| {
         k.styled(
             FlexStyle::new()
-                .background_color(BinaryColor::Off)
                 .layout(
                     Layout::new()
                         .direction(Direction::TopToBottom)
@@ -53,13 +56,10 @@ fn main() {
                 .sizing(sizing!(grow!())),
             |k| {
                 k.styled(FlexStyle::new().layout(Layout::new().gap(4.0)), |k| {
-                    k.text(
-                        "Hello, World!",
-                        TextStyle::new().font_id(1).color(BinaryColor::On),
-                    )
-                    .with_element(&image)
+                    k.text("Hello, World!", TextStyle::new().font_id(1))
+                        .with_element(&image)
                 })
-                .text("Kaolin Renderer", TextStyle::new().color(BinaryColor::On))
+                .text("Kaolin Renderer", TextStyle::new())
             },
         )
     });

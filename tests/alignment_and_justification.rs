@@ -14,7 +14,7 @@ use common::*;
 /// This verifies that elements are vertically centered and horizontally spaced to the edges.
 #[test]
 fn horizontal_center_alignment_space_between() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -41,7 +41,7 @@ fn horizontal_center_alignment_space_between() {
 /// Ensures elements align to the top-left corner with no extra spacing.
 #[test]
 fn vertical_start_alignment_start_justification() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -69,7 +69,7 @@ fn vertical_start_alignment_start_justification() {
 /// Verifies that elements are positioned at the bottom-right with proper text width calculation.
 #[test]
 fn vertical_end_alignment_end_justification() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -97,7 +97,7 @@ fn vertical_end_alignment_end_justification() {
 /// Verifies that elements are perfectly centered both horizontally and vertically.
 #[test]
 fn horizontal_center_alignment_center_justification() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -125,7 +125,7 @@ fn horizontal_center_alignment_center_justification() {
 /// Ensures equal spacing is distributed around all elements, including the edges.
 #[test]
 fn horizontal_space_around_justification() {
-    let kaolin = Kaolin::new((900, 600), measure_text);
+    let kaolin = Kaolin::new((900, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -157,7 +157,7 @@ fn horizontal_space_around_justification() {
 #[test]
 #[ignore = "reason: implement RightToLeft!"]
 fn different_directions_complex_alignment() {
-    let kaolin = Kaolin::new((400, 300), measure_text);
+    let kaolin = Kaolin::new((400, 300), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -187,7 +187,7 @@ fn different_directions_complex_alignment() {
 #[test]
 #[ignore = "reason: implement stretch?"]
 fn vertical_stretch_alignment() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -211,7 +211,7 @@ fn vertical_stretch_alignment() {
 /// Verifies that padding is correctly accounted for in positioning calculations.
 #[test]
 fn alignment_with_padding() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()

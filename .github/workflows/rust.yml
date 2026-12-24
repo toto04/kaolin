@@ -33,7 +33,7 @@ jobs:
             run: cargo test --features embedded,float64 --tests
           - name: Check (raylib)
             packages: cmake libasound2-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev libwayland-dev libxkbcommon-dev
-            run: cargo check --example raylib --features raylib
+            run: cargo check --example raylib --features raylib && cargo check --lib --features raylib,embedded
           - name: Build (no_std)
             target: thumbv7em-none-eabihf
             run: cargo build --lib --release --features embedded --target thumbv7em-none-eabihf

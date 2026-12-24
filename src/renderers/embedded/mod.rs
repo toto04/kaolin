@@ -4,7 +4,7 @@ use crate::{
     commands::RenderCommand,
     kaolin::{Kaolin, scope::KaolinScope},
     renderers::KaolinRenderer,
-    style::KaolinColor,
+    style::DefaultColors,
     utils::floats::Float,
 };
 use embedded_graphics::{
@@ -17,14 +17,12 @@ use u8g2_fonts::{
     types::{FontColor, RenderedDimensions, VerticalPosition},
 };
 
-impl<C: PixelColor + Default + 'static> KaolinColor for C {}
-
 /// A renderer that uses the embedded-graphics library to draw UI elements.
 /// This renderer supports any color type that implements the `PixelColor` trait from embedded-graphics.
 /// It also requires at least one font to be provided for text rendering, for now using [`u8g2_fonts`].
 pub struct EmbeddedRenderer<Color>
 where
-    Color: PixelColor + Default + KaolinColor + 'static,
+    Color: PixelColor + 'static,
 {
     fonts: &'static [FontRenderer],
     kaolin: Kaolin<Color>,
@@ -32,14 +30,20 @@ where
 
 impl<Color> EmbeddedRenderer<Color>
 where
-    Color: PixelColor + Default + KaolinColor + 'static,
+    Color: PixelColor + 'static,
 {
-    pub fn new(fonts: &'static [FontRenderer], bounding_box: Rectangle) -> Self {
+    /// Creates a renderer for a display with the given bounding box.
+    pub fn new(
+        fonts: &'static [FontRenderer],
+        bounding_box: Rectangle,
+        default_colors: DefaultColors<Color>,
+    ) -> Self {
         let kaolin = Kaolin::new(
             (
                 bounding_box.size.width as i32,
                 bounding_box.size.height as i32,
             ),
+            default_colors,
             move |text, config| {
                 let font = fonts.get(config.font_id as usize).unwrap_or(
                     fonts
@@ -85,7 +89,7 @@ where
 pub struct EmbeddedRendererFrame<'frame, D, C>
 where
     D: DrawTarget<Color = C>,
-    C: PixelColor + Default + KaolinColor + 'static,
+    C: PixelColor + 'static,
 {
     renderer: &'frame EmbeddedRenderer<C>,
     target: Option<&'frame mut D>,
@@ -95,7 +99,7 @@ impl<'frame, D, C, I> KaolinRenderer<'frame, C, Image<'frame, I>>
     for EmbeddedRendererFrame<'frame, D, C>
 where
     D: DrawTarget<Color = C>,
-    C: PixelColor + Default + KaolinColor + 'static,
+    C: PixelColor + 'static,
     I: ImageDrawable<Color = C> + Clone + Send + Sync + PartialEq,
 {
     fn draw(

@@ -12,7 +12,7 @@ use common::*;
 #[test]
 #[should_panic(expected = "Negative")]
 fn negative_fixed_width() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(-100.0), fixed!(50.0))),
@@ -26,7 +26,7 @@ fn negative_fixed_width() {
 #[test]
 #[should_panic(expected = "Negative")]
 fn negative_fixed_height() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(100.0), fixed!(-50.0))),
@@ -40,7 +40,7 @@ fn negative_fixed_height() {
 #[test]
 #[should_panic(expected = "Negative")]
 fn negative_growth_factor() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     kaolin.draw::<()>(|k| k.styled(FlexStyle::new().sizing(sizing!(grow!(-1.0))), |k| k));
 }
 
@@ -48,7 +48,7 @@ fn negative_growth_factor() {
 /// Verifies that the system handles very large (but valid) dimensions without panicking.
 #[test]
 fn very_large_fixed_sizes() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(1_000_000.0), fixed!(1_000_000.0))),
@@ -65,7 +65,7 @@ fn very_large_fixed_sizes() {
 /// Ensures that very small positive values are handled correctly.
 #[test]
 fn very_small_positive_sizes() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(0.001), fixed!(0.001))),
@@ -83,7 +83,7 @@ fn very_small_positive_sizes() {
 #[test]
 #[should_panic(expected = "Negative")]
 fn invalid_fit_constraints() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fit!(-10.0, 100.0))), // negative min
@@ -96,7 +96,7 @@ fn invalid_fit_constraints() {
 /// Verifies that impossible sizing combinations are detected and handled.
 #[test]
 fn conflicting_sizing_requirements() {
-    let kaolin = Kaolin::new((100, 100), measure_text); // Small viewport
+    let kaolin = Kaolin::new((100, 100), COLORS, measure_text); // Small viewport
     let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().sizing(sizing!(fixed!(200.0))), |k| k) // Larger than viewport
             .styled(FlexStyle::new().sizing(sizing!(fixed!(200.0))), |k| k) // Another large element
@@ -113,7 +113,7 @@ fn conflicting_sizing_requirements() {
 /// Ensures that various text inputs don't cause panics in the rendering system.
 #[test]
 fn malformed_text_input() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new()
         .sizing(sizing!(grow!()))
@@ -145,7 +145,7 @@ fn malformed_text_input() {
 /// Verifies that the system can handle edge cases in layout calculations.
 #[test]
 fn layout_calculation_edge_cases() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()

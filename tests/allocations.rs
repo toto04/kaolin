@@ -11,7 +11,7 @@ use ::kaolin::{
 };
 use support::{
     alloc::{HeapUsage, heap_usage},
-    kaolin::{Rgb565, draw, new},
+    kaolin::{COLORS, draw, new},
     measure, scenarios,
 };
 
@@ -38,7 +38,7 @@ fn no_allocations_after_the_first_frame() {
 /// When the memory is reserved in advance not even the first frame allocates.
 #[test]
 fn no_allocations_with_reserved_memory() {
-    let kaolin = Kaolin::<Rgb565>::new((200, 100), |text, _| measure(text));
+    let kaolin = Kaolin::new((200, 100), COLORS, |text, _| measure(text));
     let capacity = Capacity {
         nodes: 5, // two containers, two texts, and the root
         lines: 2,
@@ -66,7 +66,7 @@ fn no_allocations_with_reserved_memory() {
 /// The memory is given back even if the layout is never rendered, or if it panics halfway.
 #[test]
 fn memory_is_always_given_back() {
-    let kaolin = Kaolin::<Rgb565>::new((200, 100), |text, _| measure(text));
+    let kaolin = Kaolin::new((200, 100), COLORS, |text, _| measure(text));
     let capacity = Capacity {
         nodes: 10,
         lines: 10,
@@ -90,7 +90,7 @@ fn memory_is_always_given_back() {
 /// It's fine to draw something while still holding on the commands of another frame.
 #[test]
 fn overlapping_frames() {
-    let kaolin = Kaolin::<Rgb565>::new((200, 100), |text, _| measure(text));
+    let kaolin = Kaolin::new((200, 100), COLORS, |text, _| measure(text));
     let first = kaolin.draw::<()>(|k| k.text_fmt(format_args!("first"), TextStyle::new()));
     let second = kaolin.draw::<()>(|k| k.text_fmt(format_args!("second"), TextStyle::new()));
     assert_eq!((first.len(), second.len()), (1, 1));

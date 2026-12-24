@@ -28,7 +28,7 @@ fn lines<'a>(commands: &'a RenderCommands<TestColor, ()>) -> Vec<(&'a str, Float
 /// Draws the text in a container of the given width.
 /// Returns the height of the container, and the content and position of each line
 fn draw_in_width(text: &str, width: Float) -> (Float, Vec<(String, Float)>) {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new().sizing(sizing!(fixed!(width), fit!())),
@@ -55,7 +55,7 @@ fn text_is_never_copied() {
     let content = String::from("This is a long text that should wrap");
     let original = content.as_bytes().as_ptr_range();
 
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.text(&content, TextStyle::new())
             .styled(FlexStyle::new().sizing(sizing!(fixed!(100.0))), |k| {
@@ -74,7 +74,7 @@ fn text_is_never_copied() {
 /// Text can be created while drawing, and gets wrapped like any other.
 #[test]
 fn formatted_text() {
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     // more than once, to check that nothing is left from the previous frame
     for frame in 0..3 {
         let commands = kaolin.draw::<()>(|k| {
@@ -145,7 +145,7 @@ fn multibyte_text() {
 fn growing_with_rounding_errors() {
     for height in [64, 128, 170, 240, 320] {
         for children in 1..10 {
-            let kaolin = Kaolin::new((100, height), measure_text);
+            let kaolin = Kaolin::new((100, height), COLORS, measure_text);
             let commands = kaolin.draw::<()>(|k| {
                 k.styled(
                     FlexStyle::new()
@@ -214,14 +214,14 @@ fn custom_element_with_multiple_commands() {
                     height: 2.0,
                     color: TestColor::Black,
                     corner_radius: 0.0,
-                    border: Default::default(),
+                    border: NO_BORDER,
                 },
             }
         }
     }
 
     let title = Underlined("Title");
-    let kaolin = Kaolin::new((800, 600), measure_text);
+    let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
     let commands = kaolin.draw::<()>(|k| {
         k.styled(
             FlexStyle::new()
@@ -271,9 +271,11 @@ fn text_never_wraps_in_a_container_that_fits_it() {
     for direction in [Direction::LeftToRight, Direction::TopToBottom] {
         for step in 0..500 {
             let character = 3.0 + step as Float * 0.0137;
-            let kaolin = Kaolin::new((800, 600), move |text: &str, _: &TextStyle<TestColor>| {
-                (text.len() as Float * character, 20.0)
-            });
+            let kaolin = Kaolin::new(
+                (800, 600),
+                COLORS,
+                move |text: &str, _: &TextStyle<TestColor>| (text.len() as Float * character, 20.0),
+            );
             for padding in 0..20 {
                 let style = FlexStyle::new()
                     .sizing(sizing!(fit!()))

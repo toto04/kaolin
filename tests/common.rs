@@ -1,26 +1,29 @@
 use kaolin::{
-    style::{KaolinColor, TextStyle},
+    commands::RectangleBorder,
+    style::{DefaultColors, TextStyle},
     utils::floats::Float,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TestColor {
     Black,
-    #[default]
     Transparent,
     #[allow(dead_code)]
     Red,
 }
 
-impl KaolinColor for TestColor {
-    fn default_foreground_color() -> Self {
-        TestColor::Black
-    }
+#[allow(dead_code)]
+pub const COLORS: DefaultColors<TestColor> = DefaultColors {
+    foreground: TestColor::Black,
+    background: TestColor::Transparent,
+};
 
-    fn default_background_color() -> Self {
-        TestColor::Transparent
-    }
-}
+/// The border of the containers that don't set one.
+#[allow(dead_code)]
+pub const NO_BORDER: RectangleBorder<TestColor> = RectangleBorder {
+    width: 0.0,
+    color: COLORS.foreground,
+};
 
 #[allow(dead_code)]
 pub fn measure_text(text: &str, _config: &TextStyle<TestColor>) -> (Float, Float) {
