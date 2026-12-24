@@ -262,7 +262,8 @@ where
         }
         .max(self.layout.gap); // never go below the set gap
 
-        // unused space by the children in the main axis
+        // unused space by the children in the main axis. It's `empty_dimension - gap * n_gaps`, but
+        // rounding depends on the order: this one doesn't move the elements of existing layouts
         let leftover_dimension = tot_main_dimension - cum_dimension - gap * n_gaps - main_pad;
 
         // first drawable point for the children in both dimensions

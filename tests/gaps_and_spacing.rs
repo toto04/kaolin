@@ -307,22 +307,43 @@ fn space_distribution_with_padding() {
 #[test]
 fn space_distribution_with_little_space() {
     use Justification::*;
-    let starts = |justification, gap, sizes: &[Float]| {
-        starts(
-            justification,
-            Direction::LeftToRight,
-            (10.0, 10.0),
-            gap,
-            sizes,
-        )
-    };
-    for justification in [SpaceBetween, SpaceAround, SpaceEvenly] {
-        // 180px, there's only enough space for the gap between the children
-        assert_eq!(starts(justification, 20.0, &[80.0, 80.0]), [10.0, 110.0]);
-        // too big, even without a gap
-        assert_eq!(starts(justification, 20.0, &[120.0, 80.0]), [10.0, 150.0]);
+    for direction in [Direction::LeftToRight, Direction::TopToBottom] {
+        let starts = |justification, gap, sizes: &[Float]| {
+            starts(justification, direction, (10.0, 10.0), gap, sizes)
+        };
+        for justification in [SpaceBetween, SpaceAround, SpaceEvenly] {
+            // 180px, there's only enough space for the gap between the children
+            assert_eq!(starts(justification, 20.0, &[80.0, 80.0]), [10.0, 110.0]);
+            // too big, even without a gap
+            assert_eq!(starts(justification, 20.0, &[120.0, 80.0]), [10.0, 150.0]);
+        }
+        // 40px left: the gap takes 30, and the edges share the rest
+        assert_eq!(starts(SpaceAround, 30.0, &[70.0, 70.0]), [15.0, 115.0]);
+        assert_eq!(starts(SpaceEvenly, 30.0, &[70.0, 70.0]), [15.0, 115.0]);
+
+        // the center stays in the middle: 40px too big, 20 on each side
+        assert_eq!(starts(Center, 20.0, &[120.0, 80.0]), [-10.0, 130.0]);
     }
-    // 40px left: the gap takes 30, and the edges share the rest
-    assert_eq!(starts(SpaceAround, 30.0, &[70.0, 70.0]), [15.0, 115.0]);
-    assert_eq!(starts(SpaceEvenly, 30.0, &[70.0, 70.0]), [15.0, 115.0]);
+}
+
+/// Tests that a container which fits its content has no space to distribute.
+#[test]
+fn no_space_to_distribute_when_fitting() {
+    use Justification::*;
+    for justification in [SpaceBetween, SpaceAround, SpaceEvenly] {
+        let kaolin = Kaolin::new((800, 600), COLORS, measure_text);
+        let commands = kaolin.draw::<()>(|k| {
+            k.styled(
+                FlexStyle::new()
+                    .padding(Padding::all(5.0))
+                    .layout(Layout::new().justification(justification).gap(10.0)),
+                |k| k.text("A", TextStyle::new()).text("B", TextStyle::new()),
+            )
+        });
+        let mut commands = commands.iter();
+
+        assert_size!(commands.next(), (40.0, 30.0)); // 5 + 10 + 10 + 10 + 5
+        assert_position!(commands.next(), (5.0, 5.0)); // A
+        assert_position!(commands.next(), (25.0, 5.0)); // B
+    }
 }

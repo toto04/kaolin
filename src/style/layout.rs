@@ -71,9 +71,13 @@ pub enum Justification {
     SpaceBetween,
     /// Distributes the elements evenly, with the same space on both sides of each one. This means
     /// that the space at the edges is half of the one between two elements.
+    ///
+    /// If [`Layout::gap`] needs more space than that, the edges share what's left.
     SpaceAround,
     /// Distributes the elements evenly, with the space at the edges being the same as the one
     /// between two elements.
+    ///
+    /// If [`Layout::gap`] needs more space than that, the edges share what's left.
     SpaceEvenly,
 }
 
