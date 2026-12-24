@@ -1,126 +1,97 @@
-use alloc::boxed::Box;
+use core::convert::Infallible;
 
-use crate::commands::Nothing;
-use crate::elements::KaolinNode;
-use crate::elements::RenderCommand;
-use crate::style::sizing::PreferredSize;
-use crate::style::sizing::SizingDimensions;
+use crate::{
+    commands::RenderCommand,
+    style::{KaolinColor, sizing::SizingDimensions},
+    utils::floats::Float,
+};
 
-/// This trait represents a generic UI element in the Kaolin layout system.
+/// A custom leaf element which can be placed in a Kaolin layout with
+/// [`KaolinScope::with_element`](crate::kaolin::scope::KaolinScope::with_element).
 ///
-/// You can create your own elements by implementing this trait, and providing the necessary
-/// methods to handle layout, rendering, and interaction.
+/// The layout only *borrows* custom elements for the duration of the frame, they are
+/// never copied nor boxed. For this reason all the methods take `&self`: anything
+/// computed during the layout is handed back to the element when it is rendered.
 ///
-/// You can set a generic `CustomData` type if your element needs to carry additional data for rendering,
-/// although that data will need to be consistent across all elements for a specific renderer.
+/// `CustomData` is the payload carried by [`RenderCommand::Custom`]. It has to be the
+/// same for all the custom elements used with a given renderer.
 ///
-/// For elements that can contain other elements, also implement the [`KaolinContainerElement`] trait.
-pub trait KaolinElement<'frame, Color, CustomData = Nothing>
+/// ```
+/// use kaolin::{
+///     Kaolin, commands::RenderCommand, elements::KaolinElement, fixed,
+///     style::{KaolinColor, TextStyle, sizing::SizingDimensions},
+///     utils::floats::Float,
+/// };
+///
+/// #[derive(Debug, Default, Clone, Copy, PartialEq)]
+/// struct Mono(bool);
+/// impl KaolinColor for Mono {}
+///
+/// /// A gauge, which the renderer will draw knowing only the percentage
+/// struct Gauge { percent: u8 }
+///
+/// impl KaolinElement<Mono, u8> for Gauge {
+///     fn get_sizing_dimensions(&self) -> (SizingDimensions, SizingDimensions) {
+///         (fixed!(50.0).into(), fixed!(10.0).into())
+///     }
+///
+///     fn render(
+///         &self,
+///         (x, y): (Float, Float),
+///         (width, height): (Float, Float),
+///         _index: usize,
+///         _inherited_color: Mono,
+///     ) -> RenderCommand<'_, Mono, u8> {
+///         RenderCommand::Custom { x, y, width, height, data: self.percent }
+///     }
+/// }
+///
+/// let kaolin = Kaolin::new((128, 64), |text: &str, _: &TextStyle<Mono>| {
+///     (text.len() as Float * 6.0, 10.0)
+/// });
+/// let gauge = Gauge { percent: 42 };
+/// let commands = kaolin.draw(|k| k.with_element(&gauge));
+/// assert!(matches!(
+///     commands.iter().next(),
+///     Some(RenderCommand::Custom { data: 42, .. })
+/// ));
+/// ```
+pub trait KaolinElement<Color, CustomData = Infallible>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
+    Color: KaolinColor,
 {
-    /// This function gets called to initialize a [`KaolinNode`] with the element's sizing information.
-    /// See [`SizingDimensions`] for more details.
+    /// The sizing behavior of the element, in the form `(width, height)`.
     ///
-    /// This function should return sizing behavior in the form (width, height)
+    /// Any [`Sizing`](crate::style::sizing::Sizing) can be converted to a [`SizingDimensions`].
     fn get_sizing_dimensions(&self) -> (SizingDimensions, SizingDimensions);
 
-    /// This function gets called to render the element, and should return an iterator
-    /// over the render commands for the element (and its children if any).
+    /// Produces one of the render commands of the element.
+    ///
+    /// This is called once for each `index` in `0..self.command_count()`. `offsets` and
+    /// `size` are the final values computed by the layout, in absolute coordinates.
+    ///
+    /// `inherited_color` is the one set by the closest container with a
+    /// [`color`](crate::style::FlexStyle::color), or the default foreground color. It's the same
+    /// that a text in place of this element would have, using it is up to the element.
     fn render(
         &self,
-        offsets: (f64, f64),
-        size: (f64, f64),
-    ) -> Box<dyn Iterator<Item = RenderCommand<Color, CustomData>> + '_>;
+        offsets: (Float, Float),
+        size: (Float, Float),
+        index: usize,
+        inherited_color: Color,
+    ) -> RenderCommand<'_, Color, CustomData>;
 
-    /// whether or not the element starts as growable in width, defaults to
-    /// [`SizingDimensions::is_growable`]
-    fn default_growable_width(&self, sizing: &SizingDimensions) -> bool {
-        sizing.is_growable()
-    }
-    /// whether or not the element starts as shrinkable, defaults to
-    /// [`SizingDimensions::is_shrinkable`]
-    fn default_shrinkable(&self, sizing: &SizingDimensions) -> bool {
-        sizing.is_shrinkable()
-    }
-    /// whether or not the element starts as growable in height, defaults to
-    /// [`SizingDimensions::is_growable`]
-    fn default_growable_height(&self, sizing: &SizingDimensions) -> bool {
-        sizing.is_growable()
-    }
-    /// Returns the initial width of the element based on its sizing configuration.
-    /// By default, the preferred size is used if available, otherwise the minimum size is used.
-    fn starting_width(&self, sizing: &SizingDimensions) -> f64 {
-        match sizing.preferred {
-            PreferredSize::Fixed(size) => size.into(),
-            _ => sizing.min.into(),
-        }
-    }
-    /// Returns the initial height of the element based on its sizing configuration.
-    /// By default, the preferred size is used if available, otherwise the minimum size is used.
-    fn starting_height(&self, sizing: &SizingDimensions) -> f64 {
-        match sizing.preferred {
-            PreferredSize::Fixed(size) => size.into(),
-            _ => sizing.min.into(),
-        }
+    /// How many commands are needed to draw the element, `1` by default.
+    fn command_count(&self) -> usize {
+        1
     }
 
-    /// This function should be overridden to give a absolute lower bound for the
-    /// node's height, based on the element's content and final width.
-    /// This function can also be used to handle side-effects of width finalization
+    /// The height of the content of the element, once its width is final.
     ///
-    /// This function should not consider any bounds (minimum / maximum sizing)
-    /// as the value will always be clamped to the element's sizing configuration.
+    /// This should not consider any bound, as the returned value is always clamped to
+    /// the minimum and maximum height from [`Self::get_sizing_dimensions`].
     #[allow(unused_variables)]
-    fn fit_height_unbound(&mut self, final_width: f64) -> f64 {
+    fn fit_height_unbound(&self, final_width: Float) -> Float {
         0.0
     }
-
-    /// This function should be overridden when position changes needs to be
-    /// propagated to the element contents. The offsets and size are the element's
-    /// final values, which should be interpreted as absolute.
-    #[allow(unused_variables)]
-    fn propagate_position(&mut self, offsets: (f64, f64), size: (f64, f64)) {}
-
-    /// This function can be overridden to inherit the color property from the parent element.
-    /// Useful for elements like text, that should remain consistent with the parent if not otherwised specified.
-    #[allow(unused_variables)]
-    fn inherit_color(&mut self, inherited_color: Color) {}
-
-    /// Tries to downcast the element to a container type.
-    /// Must be implemented by each element, returning either `None` or `Some(self)`
-    /// based on whether the element should behave like a container or not.
-    ///
-    /// To be able to return `Some(self)`, the element must implement the [`KaolinContainerElement`] trait.
-    fn as_container(
-        &mut self,
-    ) -> Option<&mut dyn KaolinContainerElement<'frame, Color, CustomData>>;
-}
-
-/// This trait represents an element which can contain other elements
-///
-/// Structs should implement this if they want to act as containers for other generic elements.
-///
-/// For this to work, the element must also correctly implement [`KaolinElement::as_container`]
-///
-/// ```ignore
-/// impl<Color> KaolinElement<Color> for MyContainerElement<Color> {
-///     fn as_container(&mut self) -> Option<&mut dyn KaolinContainerElement<Color>> {
-///         Some(self)
-///     }
-///     ...
-/// }
-/// ```
-pub trait KaolinContainerElement<'frame, Color, CustomData>:
-    KaolinElement<'frame, Color, CustomData>
-where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
-{
-    /// Adds a child node to the container.
-    #[allow(private_interfaces)]
-    fn add_child(&mut self, child: KaolinNode<'frame, Color, CustomData>);
-    /// Propagates width growth to the container's children.
-    fn propagate_width_growth(&mut self, parent_width: f64);
-    /// Propagates height growth to the container's children.
-    fn propagate_height_growth(&mut self, parent_height: f64);
 }

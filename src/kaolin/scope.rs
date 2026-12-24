@@ -1,51 +1,42 @@
 use crate::{
-    elements::{
-        KaolinNode,
-        flexbox::FlexBox,
-        text::TextElement,
-        traits::{KaolinContainerElement, KaolinElement},
-    },
+    elements::{KaolinElement, text::Content},
     grow,
-    kaolin::MeasureTextFnRef,
+    kaolin::frame::Frame,
     sizing,
     style::{
-        FlexStyle, TextStyle,
+        FlexStyle, KaolinColor, TextStyle,
         layout::{Alignment, Justification, Layout},
     },
 };
 
+/// The contents of a container, while they are being declared.
+///
+/// Each method adds an element, and returns the scope so that calls can be chained.
+/// Scopes can't be created directly, the first one is given by [`Kaolin::draw`](crate::Kaolin::draw).
 pub struct KaolinScope<'frame, Color, CustomData>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
+    Color: KaolinColor,
 {
-    flex: FlexBox<'frame, Color, CustomData>,
-    measure_text: MeasureTextFnRef<Color>,
+    frame: Frame<'frame, Color, CustomData>,
+    /// The color inherited by the elements in this scope.
+    color: Color,
 }
 
-#[allow(private_bounds)]
 impl<'frame, Color, CustomData: 'frame> KaolinScope<'frame, Color, CustomData>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor + 'static,
-    TextElement<Color>: KaolinElement<'frame, Color, CustomData>,
+    Color: KaolinColor,
 {
-    /// Creates a new root scope, this is where the layout tree begins.
-    /// ### This should not be used externally, if you are looking for a way to create a new child element with its own scope, see [KaolinScope::with].
-    ///
-    /// A new scope is also created for each child flex container, iteratively
-    /// allowing for nested layouts.
-    pub(super) fn new(
-        flex: FlexBox<'frame, Color, CustomData>,
-        measure_text: MeasureTextFnRef<Color>,
-    ) -> Self {
-        KaolinScope { flex, measure_text }
+    /// Creates the root scope, this is where the layout tree begins.
+    pub(super) fn new(frame: Frame<'frame, Color, CustomData>) -> Self {
+        KaolinScope {
+            frame,
+            color: Color::default_foreground_color(),
+        }
     }
 
-    /// Conclude the current scope and return the flex container.
-    /// This function is called internally when the component tree definition is
-    /// completed, allowing the root element to access the finalized layout, consuming
-    /// the scope in the process.
-    pub(super) fn conclude(self) -> FlexBox<'frame, Color, CustomData> {
-        self.flex
+    /// Consumes the scope to get back the frame, with all the elements that were added.
+    pub(super) fn conclude(self) -> Frame<'frame, Color, CustomData> {
+        self.frame
     }
 
     /// ### Create a child container within this element
@@ -58,11 +49,18 @@ where
     /// elements.
     ///
     /// Example:
-    /// ```ignore
-    /// k.with(FlexStyle::new(), |k| {
-    ///     k.text("Hello, world!", TextStyle::new()) // inside the new child
-    /// })
-    /// .text("Hello from the parent!", TextStyle::new()) // inside the parent, after the child
+    /// ```
+    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
+    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
+    /// # struct Mono(bool);
+    /// # impl KaolinColor for Mono {}
+    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// let commands = kaolin.draw::<()>(|k| {
+    ///     k.styled(FlexStyle::new(), |k| {
+    ///         k.text("Hello, world!", TextStyle::new()) // inside the new child
+    ///     })
+    ///     .text("Hello from the parent!", TextStyle::new()) // inside the parent, after the child
+    /// });
     /// ```
     pub fn styled(
         mut self,
@@ -71,19 +69,20 @@ where
             KaolinScope<'frame, Color, CustomData>,
         ) -> KaolinScope<'frame, Color, CustomData>,
     ) -> Self {
-        let mut child_flex = FlexBox::new(style);
-        let color = style
-            .color
-            .or(self.flex.inherited_color)
-            .unwrap_or(Color::default_foreground_color());
-        child_flex.inherit_color(color);
-        let child_scope = KaolinScope::new(child_flex, self.measure_text.clone());
-        let modified_scope = contents(child_scope);
-        let child_flex = modified_scope.conclude();
-        self.flex.add_child(KaolinNode::new(child_flex, None));
-        self
+        let index = self.frame.open_flex(&style);
+        let mut frame = contents(KaolinScope {
+            frame: self.frame,
+            color: style.color.unwrap_or(self.color),
+        })
+        .conclude();
+        frame.close_flex(index);
+        KaolinScope {
+            frame,
+            color: self.color,
+        }
     }
 
+    /// Shorthand for a container that fills the available space, with its contents in the middle.
     pub fn centered(
         self,
         contents: impl FnOnce(
@@ -105,37 +104,78 @@ where
     /// This function allows you to add a text element to the current scope.
     /// The text element will be added as a child of the current flex container for which the scope was created.
     ///
-    /// The scope gets also passed through and returned for chaining sibling
-    /// elements.
+    /// The content is borrowed, not copied, so it must outlive the frame. String literals
+    /// are always fine, anything else has to be created before starting to draw. For text that only
+    /// makes sense while drawing (e.g. inside of a loop) see [`Self::text_fmt`].
     ///
-    /// Example:
-    /// ```ignore
-    /// k.text("Hello, world!", TextStyle::new()) // new text element inside the flex container
     /// ```
-    pub fn text(mut self, content: &str, style: TextStyle<Color>) -> Self {
-        let mut text_element = TextElement::new(content, style, self.measure_text.clone());
-        let color = self
-            .flex
-            .inherited_color
-            .unwrap_or(Color::default_foreground_color());
-        text_element.inherit_color(color);
-
-        self.flex.add_child(KaolinNode::new(text_element, None));
+    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
+    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
+    /// # struct Mono(bool);
+    /// # impl KaolinColor for Mono {}
+    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// let name = String::from("Kaolin");
+    /// let commands = kaolin.draw::<()>(|k| {
+    ///     k.text("Hello, ", TextStyle::new())
+    ///         .styled(FlexStyle::new(), |k| k.text(&name, TextStyle::new()))
+    /// });
+    /// ```
+    ///
+    /// Trying to borrow something that is created while drawing is an error:
+    ///
+    /// ```compile_fail,E0515
+    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
+    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
+    /// # struct Mono(bool);
+    /// # impl KaolinColor for Mono {}
+    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// let commands = kaolin.draw::<()>(|k| k.text(&format!("{}%", 42), TextStyle::new()));
+    /// ```
+    pub fn text(mut self, content: &'frame str, style: TextStyle<Color>) -> Self {
+        let style = self.resolve_color(style);
+        self.frame.push_text(Content::Borrowed(content), style);
         self
     }
 
-    /// ### Add a custom element to the current scope
-    ////
-    /// This function allows you to add any element implementing the `KaolinElement` trait
-    /// to the current scope.
+    /// ### Add a formatted text element to the current scope
     ///
-    /// See [`KaolinElement`] for more details on how to create your own elements,
-    /// and [`kaolin::renderers::embedded::image::Image`] for an example implementation.
-    pub fn with_element<Element: KaolinElement<'frame, Color, CustomData> + Copy + 'frame>(
+    /// Same as [`Self::text`], but for text that is created while drawing. It is written to a
+    /// buffer which is reused by each frame, without creating a temporary `String`.
+    ///
+    /// ```
+    /// # use kaolin::{Kaolin, style::{FlexStyle, KaolinColor, TextStyle}};
+    /// # #[derive(Debug, Default, Clone, Copy, PartialEq)]
+    /// # struct Mono(bool);
+    /// # impl KaolinColor for Mono {}
+    /// # let kaolin = Kaolin::new((128, 64), |_: &str, _: &TextStyle<Mono>| (0.0, 0.0));
+    /// let commands = kaolin.draw::<()>(|k| {
+    ///     (1..=3).fold(k, |k, i| {
+    ///         k.text_fmt(format_args!("Item {i}"), TextStyle::new())
+    ///     })
+    /// });
+    /// ```
+    pub fn text_fmt(mut self, content: core::fmt::Arguments, style: TextStyle<Color>) -> Self {
+        let style = self.resolve_color(style);
+        self.frame.push_text_fmt(content, style);
+        self
+    }
+
+    fn resolve_color(&self, style: TextStyle<Color>) -> TextStyle<Color> {
+        style.color(style.color.unwrap_or(self.color))
+    }
+
+    /// ### Add a custom element to the current scope
+    ///
+    /// This function allows you to add any element implementing the [`KaolinElement`] trait
+    /// to the current scope. Like for [`Self::text`], the element is only borrowed.
+    ///
+    /// See [`KaolinElement`] for more details on how to create your own elements, and
+    /// `kaolin::renderers::embedded::image` for an example implementation.
+    pub fn with_element<Element: KaolinElement<Color, CustomData> + 'frame>(
         mut self,
         element: &'frame Element,
     ) -> Self {
-        self.flex.add_child(KaolinNode::new(*element, None));
+        self.frame.push_custom(element, self.color);
         self
     }
 }

@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - "**/README.md"
   pull_request:
   workflow_dispatch:
 
@@ -15,31 +13,45 @@ env:
 
 jobs:
   rust-checks:
-    name: Rust Checks
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        action:
-          - command: build
-            args: --release
-          - command: fmt
-            args: --all -- --check --color always
-          - command: clippy
-            args: --all-targets --workspace -- -D warnings
-          - command: test
-            args: --all --workspace
+        include:
+          - name: Format
+            run: cargo fmt --all -- --check --color always
+          - name: Clippy
+            run: cargo clippy --all-targets -- -D warnings
+          - name: Clippy (embedded)
+            run: cargo clippy --all-targets --features embedded -- -D warnings
+          - name: Test
+            run: cargo test
+          - name: Test (embedded)
+            run: cargo test --features embedded --tests
+          - name: Test (float64)
+            run: cargo test --features embedded,float64 --tests
+          - name: Check (raylib)
+            packages: cmake libasound2-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev libwayland-dev libxkbcommon-dev
+            run: cargo check --example raylib --features raylib
+          - name: Build (no_std)
+            target: thumbv7em-none-eabihf
+            run: cargo build --lib --release --features embedded --target thumbv7em-none-eabihf
+          - name: Build benchmarks
+            run: cargo bench --no-run
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@v1
         with:
-          toolchain: nightly
-          components: rust-src rustfmt clippy
+          toolchain: stable
+          components: rustfmt clippy
+          targets: ${{ matrix.target }}
+      - name: Install system packages
+        if: matrix.packages
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.packages }}
       - name: Enable caching
         uses: Swatinem/rust-cache@v2
-      - name: Install ldproxy
-        run: cargo install ldproxy
-      - name: Run command
-        run: cargo ${{ matrix.action.command }} ${{ matrix.action.args }}
+      - name: Run
+        run: ${{ matrix.run }}

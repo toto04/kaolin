@@ -1,8 +1,9 @@
 #![no_std]
-#[doc = include_str!("../README.md")]
+#![doc = include_str!("../README.md")]
+
 extern crate alloc;
 
-pub(crate) mod utils;
+pub mod utils;
 
 pub mod commands;
 pub mod elements;

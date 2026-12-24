@@ -5,6 +5,7 @@ use crate::{
     kaolin::{Kaolin, scope::KaolinScope},
     renderers::KaolinRenderer,
     style::KaolinColor,
+    utils::floats::Float,
 };
 use embedded_graphics::{
     image::Image,
@@ -16,7 +17,7 @@ use u8g2_fonts::{
     types::{FontColor, RenderedDimensions, VerticalPosition},
 };
 
-impl<C: PixelColor + Default> KaolinColor for C {}
+impl<C: PixelColor + Default + 'static> KaolinColor for C {}
 
 /// A renderer that uses the embedded-graphics library to draw UI elements.
 /// This renderer supports any color type that implements the `PixelColor` trait from embedded-graphics.
@@ -50,12 +51,17 @@ where
                     .get_rendered_dimensions(text, (0, 0).into(), VerticalPosition::Top)
                     .unwrap_or_else(|_| RenderedDimensions::empty());
                 match dimensions.bounding_box {
-                    Some(box_) => (box_.size.width as f64, box_.size.height as f64),
+                    Some(box_) => (box_.size.width as Float, box_.size.height as Float),
                     None => (0.0, 0.0),
                 }
             },
         );
         Self { fonts, kaolin }
+    }
+
+    /// The underlying layout engine, useful to [reserve memory](Kaolin::reserve).
+    pub fn kaolin(&self) -> &Kaolin<Color> {
+        &self.kaolin
     }
 
     /// Prepare to render onto a specific DrawTarget.
@@ -100,8 +106,7 @@ where
     ) {
         let target = self.target.take().unwrap();
         let commands = self.renderer.kaolin.draw(draw_fn);
-        // println!("Drawing {:?} commands", commands);
-        for command in commands {
+        for command in &commands {
             match command {
                 RenderCommand::DrawRectangle {
                     x,
@@ -143,7 +148,7 @@ where
                         .unwrap_or(self.renderer.fonts.first().unwrap());
 
                     let _ = font.render(
-                        text.as_str(),
+                        text,
                         Point::new(x as i32, y as i32),
                         VerticalPosition::Top,
                         FontColor::Transparent(color),

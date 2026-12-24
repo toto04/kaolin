@@ -1,4 +1,7 @@
-use kaolin::style::{KaolinColor, TextStyle};
+use kaolin::{
+    style::{KaolinColor, TextStyle},
+    utils::floats::Float,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum TestColor {
@@ -20,8 +23,8 @@ impl KaolinColor for TestColor {
 }
 
 #[allow(dead_code)]
-pub fn measure_text(text: &str, _config: &TextStyle<TestColor>) -> (f64, f64) {
-    (text.len() as f64 * 10.0, 20.0)
+pub fn measure_text(text: &str, _config: &TextStyle<TestColor>) -> (Float, Float) {
+    (text.len() as Float * 10.0, 20.0)
 }
 
 #[macro_export]

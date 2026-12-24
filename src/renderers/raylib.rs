@@ -1,5 +1,6 @@
 extern crate std;
 
+use std::convert::Infallible;
 use std::{
     cell::RefCell,
     rc::{Rc, Weak},
@@ -10,6 +11,7 @@ use crate::{
     kaolin::{Kaolin, scope::KaolinScope},
     renderers::KaolinRenderer,
     style::{KaolinColor, TextStyle},
+    utils::floats::Float,
 };
 use raylib::{color::Color, prelude::*};
 
@@ -34,11 +36,11 @@ impl RaylibRenderer {
         this: Weak<RefCell<RaylibHandle>>,
         text: &str,
         config: &TextStyle<Color>,
-    ) -> (f64, f64) {
+    ) -> (Float, Float) {
         let raylib = this.upgrade().unwrap();
         let raylib = raylib.borrow();
         let len = raylib.measure_text(text, config.font_size as i32);
-        (len as f64, config.font_size as f64)
+        (len as Float, config.font_size as Float)
     }
 
     pub fn new(width: i32, height: i32) -> Self {
@@ -64,12 +66,17 @@ impl RaylibRenderer {
     }
 }
 
-impl KaolinRenderer<Color> for RaylibRenderer {
-    fn draw(&mut self, draw_fn: impl Fn(KaolinScope<Color>) -> KaolinScope<Color>) {
+impl<'frame> KaolinRenderer<'frame, Color, Infallible> for RaylibRenderer {
+    fn draw(
+        &mut self,
+        draw_fn: impl FnOnce(
+            KaolinScope<'frame, Color, Infallible>,
+        ) -> KaolinScope<'frame, Color, Infallible>,
+    ) {
         let commands = self.kaolin.draw(draw_fn);
         let mut raylib = self.raylib.borrow_mut();
         let mut d = raylib.begin_drawing(&self.thread);
-        for command in commands {
+        for command in &commands {
             match command {
                 RenderCommand::DrawRectangle {
                     x,
@@ -89,9 +96,9 @@ impl KaolinRenderer<Color> for RaylibRenderer {
                     font_size,
                     ..
                 } => {
-                    d.draw_text(text.as_str(), x as i32, y as i32, font_size as i32, color);
+                    d.draw_text(text, x as i32, y as i32, font_size as i32, color);
                 }
-                _ => {}
+                RenderCommand::Custom { data, .. } => match data {},
             }
         }
     }

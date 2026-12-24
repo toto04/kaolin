@@ -1,6 +1,10 @@
 use kaolin::{
     Kaolin,
-    style::{FlexStyle, TextStyle},
+    commands::RenderCommand,
+    elements::KaolinElement,
+    fixed,
+    style::{FlexStyle, TextStyle, sizing::SizingDimensions},
+    utils::floats::Float,
 };
 
 mod common;
@@ -11,11 +15,12 @@ use common::*;
 #[test]
 fn basic_color_inheritance() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("Hello, Kaolin!", TextStyle::new())
         })
     });
+    let mut commands = commands.iter();
 
     assert_color!(commands.nth(1), TestColor::Red);
 }
@@ -25,7 +30,7 @@ fn basic_color_inheritance() {
 #[test]
 fn multi_level_color_inheritance() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.styled(FlexStyle::new(), |k| {
                 // No color set, should inherit
@@ -36,6 +41,7 @@ fn multi_level_color_inheritance() {
             })
         })
     });
+    let mut commands = commands.iter();
 
     // Skip containers and check text color
     commands.next(); // Outer container
@@ -49,7 +55,7 @@ fn multi_level_color_inheritance() {
 #[test]
 fn color_inheritance_override() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("Red Text", TextStyle::new())
                 .styled(FlexStyle::new().color(TestColor::Black), |k| {
@@ -57,6 +63,7 @@ fn color_inheritance_override() {
                 })
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Red); // First text should be red
@@ -69,12 +76,13 @@ fn color_inheritance_override() {
 #[test]
 fn explicit_text_color_override() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("Inherited Red", TextStyle::new())
                 .text("Explicit Black", TextStyle::new().color(TestColor::Black))
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Red); // Should inherit red
@@ -86,13 +94,14 @@ fn explicit_text_color_override() {
 #[test]
 fn color_inheritance_multiple_siblings() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("First", TextStyle::new())
                 .text("Second", TextStyle::new())
                 .text("Third", TextStyle::new())
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Red); // First text
@@ -105,12 +114,13 @@ fn color_inheritance_multiple_siblings() {
 #[test]
 fn default_color_behavior() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new(), |k| {
             // No color specified
             k.text("Default Color", TextStyle::new())
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Container
     assert_color!(commands.next(), TestColor::Black); // Should use default black
@@ -121,7 +131,7 @@ fn default_color_behavior() {
 #[test]
 fn complex_color_inheritance_scenario() {
     let kaolin = Kaolin::new((800, 600), measure_text);
-    let mut commands = kaolin.draw::<()>(|k| {
+    let commands = kaolin.draw::<()>(|k| {
         k.styled(FlexStyle::new().color(TestColor::Red), |k| {
             k.text("Red Header", TextStyle::new())
                 .styled(FlexStyle::new(), |k| {
@@ -133,6 +143,7 @@ fn complex_color_inheritance_scenario() {
                 })
         })
     });
+    let mut commands = commands.iter();
 
     commands.next(); // Outer container
     assert_color!(commands.next(), TestColor::Red); // Header
@@ -140,4 +151,51 @@ fn complex_color_inheritance_scenario() {
     assert_color!(commands.next(), TestColor::Red); // Body (inherited)
     commands.next(); // Inner container
     assert_color!(commands.next(), TestColor::Black); // Footer (overridden)
+}
+
+/// An element that only tells the renderer which color to use.
+struct Icon;
+
+impl KaolinElement<TestColor, TestColor> for Icon {
+    fn get_sizing_dimensions(&self) -> (SizingDimensions, SizingDimensions) {
+        (fixed!(10.0).into(), fixed!(10.0).into())
+    }
+
+    fn render(
+        &self,
+        (x, y): (Float, Float),
+        (width, height): (Float, Float),
+        _index: usize,
+        inherited_color: TestColor,
+    ) -> RenderCommand<'_, TestColor, TestColor> {
+        RenderCommand::Custom {
+            x,
+            y,
+            width,
+            height,
+            data: inherited_color,
+        }
+    }
+}
+
+/// Tests that custom elements know the color they should inherit.
+/// Verifies the default color, a color set by an ancestor, and that siblings are not affected.
+#[test]
+fn custom_elements_inherit_color() {
+    let kaolin = Kaolin::new((800, 600), measure_text);
+    let commands = kaolin.draw(|k| {
+        k.with_element(&Icon)
+            .styled(FlexStyle::new().color(TestColor::Red), |k| {
+                k.styled(FlexStyle::new(), |k| k.with_element(&Icon))
+            })
+            .with_element(&Icon)
+    });
+    let colors: Vec<TestColor> = commands
+        .iter()
+        .filter_map(|command| match command {
+            RenderCommand::Custom { data, .. } => Some(data),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(colors, [TestColor::Black, TestColor::Red, TestColor::Black]);
 }

@@ -1,12 +1,14 @@
 use derive_setters::Setters;
 
+use crate::utils::floats::Float;
+
 /// Border for the flex container.
 #[derive(Debug, Clone, Copy, PartialEq, Setters)]
 pub struct Border<Color>
 where
     Color: Default + Copy + PartialEq + crate::style::KaolinColor,
 {
-    pub width: f32,
+    pub width: Float,
     pub color: Color,
 }
 

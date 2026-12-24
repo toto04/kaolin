@@ -1,235 +1,141 @@
-use alloc::{
-    boxed::Box,
-    string::{String, ToString},
-    vec::Vec,
-};
-use typed_floats::tf64::Positive;
+//! Text elements, and the wrapping of their content.
+
+use alloc::vec::Vec;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
-    commands::RenderCommand,
-    elements::traits::{KaolinContainerElement, KaolinElement},
-    kaolin::MeasureTextFnRef,
-    style::{
-        TextStyle,
-        sizing::{PreferredSize, SizingDimensions},
-    },
+    style::{KaolinColor, TextStyle},
+    utils::floats::Float,
 };
 
-/// Represents a text element in the UI.
-pub(crate) struct TextElement<Color>
-where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
-{
-    content: String,
-    style: TextStyle<Color>,
-    lines: Vec<(usize, usize)>, // (start, end) indices of lines in content
-    measure_text: MeasureTextFnRef<Color>,
-    inherited_color: Option<Color>, // measure text function
+/// Where the characters of a text element are.
+#[derive(Clone, Copy)]
+pub(crate) enum Content<'frame> {
+    /// Borrowed from the user for the whole frame.
+    Borrowed(&'frame str),
+    /// Formatted by Kaolin into the text buffer of the frame.
+    Buffered { start: u32, end: u32 },
 }
 
-impl<Color> TextElement<Color>
+impl<'frame> Content<'frame> {
+    pub fn resolve<'a>(&self, buffer: &'a str) -> &'a str
+    where
+        'frame: 'a,
+    {
+        match *self {
+            Content::Borrowed(text) => text,
+            Content::Buffered { start, end } => &buffer[start as usize..end as usize],
+        }
+    }
+}
+
+/// A line of a wrapped text. The offsets are relative to the content of the element.
+pub(crate) struct Line {
+    pub start: u32,
+    pub end: u32,
+    pub height: Float,
+}
+
+/// Represents a text element in the UI.
+pub(crate) struct TextElement<'frame, Color>
 where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
+    Color: KaolinColor,
 {
-    pub fn new(
-        content: &str,
-        style: TextStyle<Color>,
-        measure_text: MeasureTextFnRef<Color>,
-    ) -> Self {
-        let lines = Vec::new();
-        TextElement {
-            content: content.to_string(),
-            style,
-            lines,
-            measure_text,
-            inherited_color: None,
-        }
-    }
+    pub content: Content<'frame>,
+    /// The style, where the color has already been resolved.
+    pub style: TextStyle<Color>,
+    /// Range of the lines of this element in the line buffer of the frame.
+    /// Left empty if the whole content fits on a single line.
+    pub lines: (u32, u32),
+}
 
-    fn measure_text(&self, text: &str) -> (f64, f64) {
-        if let Some(measure_text) = self.measure_text.upgrade() {
-            (measure_text)(text, &self.style)
-        } else {
-            (0.0, 0.0)
-        }
-    }
+/// Width and height of the text without any wrapping, where only newlines are considered.
+pub(crate) fn preferred_size(
+    content: &str,
+    measure: impl Fn(&str) -> (Float, Float),
+) -> (Float, Float) {
+    content
+        .lines()
+        .map(measure)
+        .fold((0.0, 0.0), |(max_width, total_height), (width, height)| {
+            (max_width.max(width), total_height + height)
+        })
+}
 
-    /// Calculates the preferred size of the text element, without wrapping.
-    pub fn get_preferred_size(
-        &self,
-    ) -> (
-        typed_floats::tf64::PositiveFinite,
-        typed_floats::tf64::PositiveFinite,
-    ) {
-        let floats =
-            self.content
-                .lines()
-                .fold((0.0f64, 0.0f64), |(max_width, total_height), line| {
-                    let (width, height) = self.measure_text(line);
-                    (max_width.max(width), total_height + height)
-                });
-        (
-            typed_floats::tf64::PositiveFinite::new(floats.0).unwrap(),
-            typed_floats::tf64::PositiveFinite::new(floats.1).unwrap(),
-        )
-    }
+/// The minimum width the text can wrap to without overflowing (i.e. the longest word).
+pub(crate) fn minimum_width(content: &str, measure: impl Fn(&str) -> (Float, Float)) -> Float {
+    content
+        .split_whitespace()
+        .map(|word| measure(word).0)
+        .fold(0.0, Float::max)
+}
 
-    /// Calculates the minimum size the text can wrap to without overflowing.
-    pub fn get_minimum_size(
-        &self,
-    ) -> (
-        typed_floats::tf64::PositiveFinite,
-        typed_floats::tf64::PositiveFinite,
-    ) {
-        let floats = self.content.split_whitespace().fold(
-            (0.0f64, 0.0f64),
-            |(min_width, min_height), word| {
-                let (width, height) = self.measure_text(word);
-                (min_width.max(width), min_height.max(height))
-            },
-        );
-        (
-            typed_floats::tf64::PositiveFinite::new(floats.0).unwrap(),
-            typed_floats::tf64::PositiveFinite::new(floats.1).unwrap(),
-        )
-    }
+/// Whether there's a newline that actually separates two lines.
+pub(crate) fn is_multiline(content: &str) -> bool {
+    content.trim_end().contains('\n')
+}
 
-    /// Wraps the text to fit within the specified width.
-    pub fn wrap_text(&mut self, current_width: f64) -> f64 {
-        // what we should actually do is find the positions of newlines
-        // for each line either split at the last whitespace if the line is too long or at the newline
-        // save all the absolute positions of the splitpoints for rendering later
+/// Wraps the text to fit within the given width, pushing the resulting lines to the buffer.
+/// Returns the total height of the lines.
+///
+/// Words that are wider than the available space are not broken and will overflow.
+pub(crate) fn wrap(
+    content: &str,
+    max_width: Float,
+    measure: impl Fn(&str) -> (Float, Float),
+    lines: &mut Vec<Line>,
+) -> Float {
+    let mut total_height = 0.0;
+    let mut push = |start: usize, end: usize, height: Float| {
+        total_height += height;
+        lines.push(Line {
+            start: start as u32,
+            end: end as u32,
+            height,
+        });
+    };
 
-        let mut newlines = self.content.match_indices('\n').map(|(i, _)| i);
-        let mut maybe_newline = newlines.next();
-        let word_indices = self
-            .content
+    // the start of the current paragraph, the wrapping restarts at each newline
+    let mut paragraph_start = 0;
+    while paragraph_start < content.len() {
+        let paragraph_end = content[paragraph_start..]
+            .find('\n')
+            .map_or(content.len(), |i| paragraph_start + i);
+
+        // a line can end only where a new word starts, or at the end of the paragraph
+        let break_points = content[paragraph_start..paragraph_end]
             .unicode_word_indices()
             .skip(1) // the first word has to be in the first line duh
-            .map(|(i, _)| i)
-            .chain(core::iter::once(self.content.len())); // end of the content as last "next word index"
+            .map(|(i, _)| paragraph_start + i)
+            .chain(core::iter::once(paragraph_end));
 
-        // the current start of the slice
-        let mut start = 0;
-        // the end of the previous word, if we wrap that's where we should end
-        let mut prev_last = 0;
-        // the start of the previous word, if we wrap that's the new start
-        let mut prev_word_start = 0;
-        // accumulated height
-        let mut total_height = 0.0;
-        for next_word_start in word_indices {
-            if let Some(next_newline) = maybe_newline
-                && next_word_start >= next_newline
-            {
-                self.lines.push((start, next_newline));
-                start = next_word_start;
-                prev_last = next_word_start;
-                maybe_newline = newlines.next();
-            } else {
-                // if we wrap, we should check the new word again
-                loop {
-                    let slice = self.content[start..next_word_start].trim_end();
-                    let (width, height) = self.measure_text(slice);
+        // the start of the current line
+        let mut start = paragraph_start;
+        // the last break point where the line did fit, if we wrap the new line starts here
+        let mut last_break = paragraph_start;
+        // the end (without trailing spaces) and height of the line up to `last_break`
+        let mut end = paragraph_start;
+        let mut height = 0.0;
 
-                    if start < prev_last && width > current_width {
-                        // it's a wrap!
-                        self.lines.push((start, prev_last)); // push the wrapped line
-                        total_height += height; // accumulate height
-                        start = prev_word_start; // reset start to the previous word start
-                    } else {
-                        // no wrap, set where we ended up with and go to next word
-                        prev_last = start + slice.len();
-                        break;
-                    }
+        for break_point in break_points {
+            // if we wrap, the new word has to be checked again on its own line
+            loop {
+                let slice = content[start..break_point].trim_end();
+                let (slice_width, slice_height) = measure(slice);
+
+                if start < end && slice_width > max_width {
+                    push(start, end, height);
+                    start = last_break;
+                } else {
+                    end = start + slice.len();
+                    height = slice_height;
+                    break;
                 }
             }
-            // update the previous word start
-            prev_word_start = next_word_start;
+            last_break = break_point;
         }
-        let last_slice = &self.content[start..].trim_end();
-        if !last_slice.is_empty() {
-            self.lines.push((start, last_slice.len() + start));
-            let (_, height) = self.measure_text(last_slice);
-            total_height += height;
-        }
-        total_height
+        push(start, end, height);
+        paragraph_start = paragraph_end + 1;
     }
-}
-
-impl<'frame, Color, CustomData> KaolinElement<'frame, Color, CustomData> for TextElement<Color>
-where
-    Color: Default + Copy + PartialEq + crate::style::KaolinColor,
-{
-    fn get_sizing_dimensions(&self) -> (SizingDimensions, SizingDimensions) {
-        let (pref_width, pref_height) = self.get_preferred_size();
-        let width = SizingDimensions {
-            min: self.get_minimum_size().0,
-            preferred: PreferredSize::Fixed(pref_width),
-            max: pref_width.into(),
-        };
-        let height = SizingDimensions {
-            min: pref_height,
-            preferred: PreferredSize::Fixed(pref_height),
-            max: Positive::new(f64::INFINITY).unwrap(),
-        };
-        (width, height)
-    }
-
-    fn render(
-        &self,
-        offsets: (f64, f64),
-        _size: (f64, f64),
-    ) -> Box<dyn Iterator<Item = RenderCommand<Color, CustomData>> + '_> {
-        let mut current_y = offsets.1;
-        Box::new(self.lines.iter().filter_map(move |line_indices| {
-            let (start, end) = *line_indices;
-            let line = self.content[start..end].trim();
-            if line.is_empty() {
-                return None;
-            }
-            let (_, height) = self.measure_text(line);
-            let y = current_y;
-            current_y += height;
-
-            Some(RenderCommand::DrawText {
-                text: line.to_string(),
-                x: offsets.0,
-                y,
-                font_id: self.style.font_id,
-                font_size: self.style.font_size,
-                color: self
-                    .style
-                    .color
-                    .or(self.inherited_color)
-                    .unwrap_or(Color::default_foreground_color()),
-            })
-        }))
-    }
-
-    fn default_growable_width(&self, _sizing: &crate::style::sizing::SizingDimensions) -> bool {
-        false
-    }
-
-    fn default_shrinkable(&self, _sizing: &crate::style::sizing::SizingDimensions) -> bool {
-        true
-    }
-
-    fn default_growable_height(&self, _sizing: &crate::style::sizing::SizingDimensions) -> bool {
-        false
-    }
-
-    fn fit_height_unbound(&mut self, final_width: f64) -> f64 {
-        self.wrap_text(final_width)
-    }
-
-    fn inherit_color(&mut self, inherited_color: Color) {
-        self.inherited_color = Some(inherited_color);
-    }
-
-    fn as_container(
-        &mut self,
-    ) -> Option<&mut dyn KaolinContainerElement<'frame, Color, CustomData>> {
-        None
-    }
+    total_height
 }
