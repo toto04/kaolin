@@ -239,6 +239,9 @@ where
         let (tot_main_dimension, tot_cross_dimension) =
             self.switch_axis((right - left, bottom - top));
 
+        // cumulative padding in both dimensions
+        let (main_pad, cross_pad) = self.switch_axis((self.padding.x(), self.padding.y()));
+
         let n_gaps = children(nodes).count().saturating_sub(1) as Float;
         // cumulative space occupied by the children in the main axis
         let cum_dimension: Float = children(nodes)
@@ -246,18 +249,22 @@ where
             .sum();
 
         // total usable empty space in the main axis
-        let empty_dimension = tot_main_dimension - cum_dimension;
+        let empty_dimension = tot_main_dimension - cum_dimension - main_pad;
 
         // the actual distance the elements need to be apart in the main axis
         let gap = match self.layout.justification {
             Justification::SpaceBetween => empty_dimension / n_gaps,
-            Justification::SpaceAround => empty_dimension / (n_gaps + 2.0),
+            // half of the gap goes on each side of a child, so the edges only get one half
+            Justification::SpaceAround => empty_dimension / (n_gaps + 1.0),
+            // the edges get a whole gap
+            Justification::SpaceEvenly => empty_dimension / (n_gaps + 2.0),
             _ => 0.0,
         }
         .max(self.layout.gap); // never go below the set gap
 
-        // unused space by the children in the main axis
-        let leftover_dimension = empty_dimension - gap * n_gaps;
+        // unused space by the children in the main axis. It's `empty_dimension - gap * n_gaps`, but
+        // rounding depends on the order: this one doesn't move the elements of existing layouts
+        let leftover_dimension = tot_main_dimension - cum_dimension - gap * n_gaps - main_pad;
 
         // first drawable point for the children in both dimensions
         let (main_starting_offset, cross_starting_offset) =
@@ -267,17 +274,16 @@ where
         let (main_ending_offset, cross_ending_offset) =
             self.switch_axis((right - self.padding.right, bottom - self.padding.bottom));
 
-        // cumulative padding in both dimensions
-        let (main_pad, cross_pad) = self.switch_axis((self.padding.x(), self.padding.y()));
-
         // main axis position
         let mut main_axis = match self.layout.justification {
             Justification::Start | Justification::SpaceBetween => main_starting_offset,
-            // space around adds the gap to the outside
-            Justification::SpaceAround => main_starting_offset + gap,
+            // what's left goes to the edges. If there isn't enough space, overflow only at the end
+            Justification::SpaceAround | Justification::SpaceEvenly => {
+                main_starting_offset + leftover_dimension.max(0.0) / 2.0
+            }
             // whatever is missing from the total, including right padding
             Justification::End => main_ending_offset - cum_dimension - gap * n_gaps,
-            Justification::Center => main_starting_offset + (leftover_dimension - main_pad) / 2.0,
+            Justification::Center => main_starting_offset + leftover_dimension / 2.0,
         };
 
         // empty space for each child in the cross dimension
